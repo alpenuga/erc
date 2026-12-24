@@ -18,7 +18,7 @@
       { "en": "us", "ru": "нас / нам", "ref": "we" },
       { "en": "them", "ru": "их / им", "ref": "they" }
     ],
-    "possessive_adjectives": [
+    "possessive_determiners": [
       { "en": "my", "ru": "мой / моя / моё / мои", "ref": "I" },
       { "en": "your", "ru": "твой / ваш", "ref": "you" },
       { "en": "his", "ru": "его", "ref": "he" },
@@ -26,6 +26,14 @@
       { "en": "its", "ru": "его (неодуш.)", "ref": "it" },
       { "en": "our", "ru": "наш", "ref": "we" },
       { "en": "their", "ru": "их", "ref": "they" }
+    ],
+    "possessive_pronouns": [
+      { "en": "mine", "ru": "мой (самостоятельно)", "ref": "I" },
+      { "en": "yours", "ru": "твой / ваш", "ref": "you" },
+      { "en": "his", "ru": "его", "ref": "he" },
+      { "en": "hers", "ru": "её", "ref": "she" },
+      { "en": "ours", "ru": "наш", "ref": "we" },
+      { "en": "theirs", "ru": "их", "ref": "they" }
     ],
     "reflexive": [
       { "en": "myself", "ru": "себя / сам", "ref": "I" },
@@ -35,65 +43,140 @@
       { "en": "itself", "ru": "себя / само", "ref": "it" },
       { "en": "ourselves", "ru": "себя / сами", "ref": "we" },
       { "en": "themselves", "ru": "себя / сами", "ref": "they" }
+    ],
+    "demonstrative": [
+      { "en": "this", "ru": "этот / эта / это (близко, ед. ч.)" },
+      { "en": "that", "ru": "тот / та / то (далеко, ед. ч.)" },
+      { "en": "these", "ru": "эти (близко, мн. ч.)" },
+      { "en": "those", "ru": "те (далеко, мн. ч.)" }
+    ],
+    "indefinite": [
+      { "en": "someone / somebody", "ru": "кто-то (утверждение)" },
+      { "en": "anyone / anybody", "ru": "кто-нибудь (вопрос) / никто (отрицание)" },
+      { "en": "everyone / everybody", "ru": "каждый / все" },
+      { "en": "no one / nobody", "ru": "никто" },
+      { "en": "something", "ru": "что-то" },
+      { "en": "anything", "ru": "что-нибудь / ничто" },
+      { "en": "everything", "ru": "всё" },
+      { "en": "nothing", "ru": "ничто" }
     ]
   },
   "articles": {
     "indefinite": {
       "before_consonant": "a",
       "before_vowel_sound": "an",
-      "rules_ru": "Используется ТОЛЬКО с исчисляемыми существительными в единственном числе при первом упоминании или когда предмет один из многих."
+      "rule": "Используется ТОЛЬКО с исчисляемыми существительными в единственном числе при первом упоминании."
     },
     "definite": {
       "word": "the",
-      "rules_ru": "Используется с любыми существительными, когда предмет конкретен, уже известен собеседникам или уникален в контексте."
+      "rule": "Используется, когда предмет конкретен, уникален или уже известен собеседникам."
     },
     "zero": {
-      "rules_ru": "Артикль не ставится во множественном числе или с неисчисляемыми существительными при обобщении, а также с именами собственными и рядом устойчивых мест (at home, at work, to school)."
+      "rule": "Артикль не ставится: множественное число и неисчисляемые при обобщении, имена собственные, устойчивые локации (at home, at work, at school)."
     }
   },
   "prepositions": {
-    "place": [
-      { "en": "at", "ru": "в / у (точечная локация, учреждение)", "usage": "at home, at school, at work, at the station" },
-      { "en": "in", "ru": "в (внутри закрытого пространства, города, страны)", "usage": "in a room, in London, in a car" },
-      { "en": "on", "ru": "на (на поверхности, в общественном транспорте)", "usage": "on the table, on the bus, on the wall" },
-      { "en": "to", "ru": "в / к (направление движения)", "usage": "go to school, travel to Spain" },
-      { "en": "from", "ru": "из / от (исходная точка)", "usage": "come from work, take from the table" }
+    "place_static": [
+      { "en": "at", "ru": "в / у (точечная локация, учреждение, событие)", "examples": ["at home", "at work", "at school", "at the station"] },
+      { "en": "in", "ru": "в (внутри помещения, контейнера, города, страны)", "examples": ["in the room", "in London", "in a park", "in a car"] },
+      { "en": "on", "ru": "на (поверхность, этаж, общественный транспорт)", "examples": ["on the table", "on the bus", "on the wall", "on the 2nd floor"] },
+      { "en": "under", "ru": "под", "examples": ["under the bed", "under the tree"] },
+      { "en": "behind", "ru": "позади / за", "examples": ["behind the house", "behind you"] },
+      { "en": "in front of", "ru": "перед", "examples": ["in front of the shop", "in front of the building"] },
+      { "en": "next to", "ru": "рядом с / около", "examples": ["next to the bank", "next to me"] },
+      { "en": "between", "ru": "между (двумя)", "examples": ["between the table and the door"] }
+    ],
+    "place_direction": [
+      { "en": "to", "ru": "в / к / на (направление к цели)", "examples": ["go to school", "travel to Spain", "walk to work"] },
+      { "en": "from", "ru": "из / от (исходная точка)", "examples": ["come from work", "take from the shelf"] },
+      { "en": "into", "ru": "внутрь", "examples": ["come into the room", "put into the bag"] },
+      { "en": "out of", "ru": "из (изнутри наружу)", "examples": ["walk out of the office", "get out of the car"] },
+      { "en": "through", "ru": "сквозь / через", "examples": ["walk through the park"] },
+      { "en": "across", "ru": "через / поперёк", "examples": ["walk across the street"] }
     ],
     "time": [
-      { "en": "at", "ru": "в (точное время, праздники)", "usage": "at 5 o'clock, at night, at the weekend" },
-      { "en": "on", "ru": "в (дни недели, конкретные даты)", "usage": "on Monday, on the 5th of May" },
-      { "en": "in", "ru": "в / через (месяцы, годы, времена года, части суток)", "usage": "in July, in 2026, in the morning, in an hour" }
+      { "en": "at", "ru": "в (точное время, ночь, выходные, праздники)", "examples": ["at 5 o'clock", "at night", "at the weekend", "at Christmas"] },
+      { "en": "on", "ru": "в (дни недели, конкретные даты)", "examples": ["on Monday", "on Friday", "on the 5th of May", "on my birthday"] },
+      { "en": "in", "ru": "в / через (месяцы, годы, сезоны, части суток)", "examples": ["in the morning", "in July", "in 2026", "in summer", "in an hour"] },
+      { "en": "before", "ru": "до / перед", "examples": ["before breakfast", "before work"] },
+      { "en": "after", "ru": "после", "examples": ["after lunch", "after work"] },
+      { "en": "during", "ru": "во время / в течение", "examples": ["during the meeting", "during the day"] },
+      { "en": "for", "ru": "в течение (период времени)", "examples": ["for two hours", "for a week"] },
+      { "en": "since", "ru": "с / начиная с (точки в прошлом)", "examples": ["since Monday", "since 2020"] },
+      { "en": "until / till", "ru": "до (какого-то момента)", "examples": ["until 6 PM", "till tomorrow"] }
     ],
-    "abstract_c1_c2": [
-      { "en": "despite", "ru": "несмотря на", "usage": "despite the rain / despite being tired" },
-      { "en": "in spite of", "ru": "несмотря на", "usage": "in spite of all efforts" },
-      { "en": "due to", "ru": "из-за / благодаря", "usage": "due to heavy traffic" },
-      { "en": "regardless of", "ru": "независимо от", "usage": "regardless of the cost" }
+    "relational": [
+      { "en": "with", "ru": "с (совместность, инструмент)", "examples": ["with my friend", "with a pen"] },
+      { "en": "without", "ru": "без", "examples": ["without sugar", "without milk"] },
+      { "en": "about", "ru": "о / около", "examples": ["a book about history", "think about work"] },
+      { "en": "for", "ru": "для / ради", "examples": ["a present for you", "good for health"] },
+      { "en": "by", "ru": "кем-то (пассив) / на транспорте / к сроку", "examples": ["written by a teacher", "by car", "by Monday"] },
+      { "en": "of", "ru": "родительный падеж (кого/чего)", "examples": ["a cup of coffee", "the center of the city"] }
+    ],
+    "advanced_c1_c2": [
+      { "en": "despite / in spite of", "ru": "несмотря на", "examples": ["despite the rain", "in spite of fatigue"] },
+      { "en": "due to / owing to", "ru": "по причине / из-за", "examples": ["due to bad weather"] },
+      { "en": "regardless of", "ru": "независимо от", "examples": ["regardless of age"] },
+      { "en": "notwithstanding", "ru": "вопреки / несмотря на", "examples": ["notwithstanding all difficulties"] }
     ]
   },
+  "conjunctions": {
+    "coordinating": [
+      { "en": "and", "ru": "и", "cefr": "A1" },
+      { "en": "but", "ru": "но", "cefr": "A1" },
+      { "en": "or", "ru": "или", "cefr": "A1" },
+      { "en": "so", "ru": "поэтому / итак", "cefr": "A2" },
+      { "en": "yet", "ru": "тем не менее / однако", "cefr": "B2" }
+    ],
+    "subordinating": [
+      { "en": "because", "ru": "потому что", "cefr": "A1" },
+      { "en": "if", "ru": "если", "cefr": "A1" },
+      { "en": "when", "ru": "когда", "cefr": "A1" },
+      { "en": "while", "ru": "в то время как / пока", "cefr": "A2" },
+      { "en": "before", "ru": "перед тем как", "cefr": "A2" },
+      { "en": "after", "ru": "после того как", "cefr": "A2" },
+      { "en": "as soon as", "ru": "как только", "cefr": "A2" },
+      { "en": "although / even though", "ru": "хотя", "cefr": "B1" },
+      { "en": "unless", "ru": "если не", "cefr": "B1" },
+      { "en": "since", "ru": "так как / с тех пор как", "cefr": "B1" },
+      { "en": "whereas", "ru": "в то время как / тогда как", "cefr": "B2" },
+      { "en": "provided that", "ru": "при условии, что", "cefr": "C1" },
+      { "en": "inasmuch as", "ru": "поскольку / ввиду того что", "cefr": "C2" }
+    ]
+  },
+  "determiners_and_quantifiers": [
+    { "en": "some", "ru": "несколько / немного (в утверждениях)", "usage": "some water, some apples" },
+    { "en": "any", "ru": "какой-либо (в вопросах) / никакой (в отрицаниях)", "usage": "any questions, not any milk" },
+    { "en": "no", "ru": "никакой / нет", "usage": "no time, no money" },
+    { "en": "much", "ru": "много (с неисчисляемыми)", "usage": "much water" },
+    { "en": "many", "ru": "много (с исчисляемыми)", "usage": "many friends" },
+    { "en": "a lot of", "ru": "много (универсально)", "usage": "a lot of coffee, a lot of books" },
+    { "en": "a few", "ru": "несколько (достаточно)", "usage": "a few friends" },
+    { "en": "a little", "ru": "немного (достаточно)", "usage": "a little time" }
+  ],
   "auxiliaries": {
-    "present_simple": { "affirmative": "", "negative": "do not / does not", "question": "Do / Does" },
-    "past_simple": { "affirmative": "", "negative": "did not", "question": "Did" },
-    "future_simple": { "affirmative": "will", "negative": "will not (won't)", "question": "Will" },
-    "present_continuous": { "affirmative": "am / is / are", "negative": "am not / is not / are not", "question": "Am / Is / Are" },
-    "present_perfect": { "affirmative": "have / has", "negative": "have not / has not", "question": "Have / Has" }
+    "do_does_did": {
+      "present_affirmative": "",
+      "present_negative_3s": "does not",
+      "present_negative_other": "do not",
+      "past_negative": "did not"
+    },
+    "be": {
+      "present": { "I": "am", "he_she_it": "is", "plural_you": "are" },
+      "past": { "singular": "was", "plural": "were" }
+    },
+    "have": {
+      "present": { "he_she_it": "has", "other": "have" },
+      "past": "had"
+    }
   },
   "modals": [
-    { "en": "can", "ru": "мочь / уметь", "cefr": "A1" },
-    { "en": "must", "ru": "быть обязанным", "cefr": "A1" },
-    { "en": "should", "ru": "следует (совет)", "cefr": "A2" },
+    { "en": "can", "ru": "мочь / уметь (физически/умственно)", "cefr": "A1" },
+    { "en": "must", "ru": "быть обязанным (строгое правило)", "cefr": "A1" },
+    { "en": "may", "ru": "можно (вежливое разрешение) / возможно", "cefr": "A2" },
+    { "en": "should", "ru": "следует (совет/рекомендация)", "cefr": "A2" },
     { "en": "could", "ru": "мог бы / мог в прошлом", "cefr": "A2" },
-    { "en": "might", "ru": "возможно / маловероятное действие", "cefr": "B1" },
+    { "en": "might", "ru": "возможно (малая вероятность)", "cefr": "B1" },
     { "en": "ought to", "ru": "следовало бы (моральный долг)", "cefr": "B2" }
-  ],
-  "conjunctions": [
-    { "en": "and", "ru": "и", "cefr": "A1" },
-    { "en": "but", "ru": "но", "cefr": "A1" },
-    { "en": "because", "ru": "потому что", "cefr": "A1" },
-    { "en": "so", "ru": "поэтому", "cefr": "A2" },
-    { "en": "although", "ru": "хотя", "cefr": "B1" },
-    { "en": "whereas", "ru": "в то время как / тогда как", "cefr": "B2" },
-    { "en": "provided that", "ru": "при условии, что", "cefr": "C1" },
-    { "en": "inasmuch as", "ru": "поскольку / ввиду того что", "cefr": "C2" }
   ]
 }
