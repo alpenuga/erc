@@ -393,6 +393,7 @@ body {
 
 .form-select, .form-input, .form-textarea {
   width: 100%;
+  max-width: 100%;
   padding: 0.65rem 0.85rem;
   background-color: var(--bg-card);
   border: 1px solid var(--border-color);
@@ -400,6 +401,13 @@ body {
   color: var(--text-main);
   font-family: inherit;
   font-size: 0.9rem;
+  box-sizing: border-box;
+}
+
+.form-select {
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
 }
 
 .form-select:focus, .form-input:focus, .form-textarea:focus {
