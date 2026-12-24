@@ -53,19 +53,19 @@ export class ConstructorView {
 
     this.container.innerHTML = `
       <div class="card">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:1rem;">
-          <h2 class="card-title" style="margin:0;">Слот-конструктор</h2>
-          <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
-            <select id="templateSelect" class="form-select" style="width:auto; padding:0.35rem 0.6rem;">
+          <div style="margin-bottom:1rem;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.6rem;">
+              <h2 class="card-title" style="margin:0;">Слот-конструктор</h2>
+              <span class="badge badge-${this.currentTemplate.cefr.toLowerCase()}">${this.currentTemplate.cefr}</span>
+            </div>
+            <select id="templateSelect" class="form-select" style="width:100%; max-width:100%; box-sizing:border-box; text-overflow:ellipsis; white-space:nowrap; overflow:hidden;">
               ${this.templates.map(t => `
                 <option value="${t.id}" ${t.id === this.currentTemplate.id ? 'selected' : ''}>
                   [${t.cefr}] ${t.name}
                 </option>
               `).join('')}
             </select>
-            <span class="badge badge-${this.currentTemplate.cefr.toLowerCase()}">${this.currentTemplate.cefr}</span>
           </div>
-        </div>
 
         <div id="cefrAlert" class="alert-banner ${['B1', 'B2', 'C1', 'C2'].includes(this.currentTemplate.cefr) ? '' : 'hidden'}">
           <span>⚠️</span>
