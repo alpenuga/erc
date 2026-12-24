@@ -1,0 +1,81 @@
+[
+  {
+    "id": "a1_svpt_basic",
+    "cefr": "A1",
+    "name": "Человек + Действие + Место + Время",
+    "description": "Базовый прямой порядок слов английского повествовательного предложения.",
+    "slots": [
+      { "role": "person", "label": "Кто?", "types": ["person"], "required": true },
+      { "role": "action", "label": "Что делает?", "types": ["action"], "required": true },
+      { "role": "place", "label": "Где?", "types": ["place"], "required": true },
+      { "role": "time", "label": "Когда?", "types": ["time"], "required": false }
+    ],
+    "structure_ru": "[Подлежащее] + [Сказуемое] + [Обстоятельство места] + [Обстоятельство времени]"
+  },
+  {
+    "id": "a1_svo_meal_place",
+    "cefr": "A1",
+    "name": "Человек + Действие + Предмет/Еда + Место",
+    "description": "Классическая схема с прямым дополнением.",
+    "slots": [
+      { "role": "person", "label": "Кто?", "types": ["person"], "required": true },
+      { "role": "action", "label": "Действие", "types": ["action"], "required": true },
+      { "role": "object", "label": "Что именно?", "types": ["meal", "object"], "required": true },
+      { "role": "place", "label": "Где?", "types": ["place"], "required": true }
+    ],
+    "structure_ru": "[Подлежащее] + [Сказуемое] + [Дополнение] + [Место]"
+  },
+  {
+    "id": "a2_state_reason",
+    "cefr": "A2",
+    "name": "Состояние + Причина (because)",
+    "description": "Сложноподчинённое предложение причины с союзом because.",
+    "slots": [
+      { "role": "person", "label": "Кто?", "types": ["person"], "required": true },
+      { "role": "state_adj", "label": "Каков?", "types": ["state_adj"], "required": true },
+      { "role": "action", "label": "Потому что делает...", "types": ["action"], "required": true },
+      { "role": "place", "label": "Где?", "types": ["place"], "required": true }
+    ],
+    "structure_ru": "[Подлежащее] + is/am/are + [Прилагательное] + because + [Подлежащее] + [Действие] + [Место]"
+  },
+  {
+    "id": "b1_verb_infinitive_object",
+    "cefr": "B1",
+    "name": "Глагольная связка с инфинитивом (want to / need to)",
+    "description": "Связывание двух действий через частицу to.",
+    "slots": [
+      { "role": "person", "label": "Кто?", "types": ["person"], "required": true },
+      { "role": "action_modal", "label": "Хочет / Планирует", "types": ["action_chain"], "required": true },
+      { "role": "action", "label": "Сделать что?", "types": ["action"], "required": true },
+      { "role": "object", "label": "С чем / Что?", "types": ["object", "meal"], "required": true }
+    ],
+    "structure_ru": "[Подлежащее] + [Глагол желания] + to [Глагол] + [Дополнение]"
+  },
+  {
+    "id": "b2_passive_voice",
+    "cefr": "B2",
+    "name": "Пассивный залог (Passive Voice)",
+    "description": "Объект становится подлежащим, действие совершается над ним.",
+    "slots": [
+      { "role": "object", "label": "Предмет", "types": ["object"], "required": true },
+      { "role": "action", "label": "Подвергается действию (V3)", "types": ["action"], "required": true },
+      { "role": "place", "label": "Где?", "types": ["place"], "required": true },
+      { "role": "person", "label": "Кем? (by ...)", "types": ["person"], "required": false }
+    ],
+    "structure_ru": "[Объект] + is/was + [V3] + [Место] (+ by [Деятель])"
+  },
+  {
+    "id": "c1_c2_concession_despite",
+    "cefr": "C1",
+    "name": "Уступка высокого уровня (Despite / In spite of)",
+    "description": "Академическая связка уступки с герундием или существительным.",
+    "slots": [
+      { "role": "conjunction_adv", "label": "Уступка", "types": ["abstract_concession"], "required": true },
+      { "role": "state_adj", "label": "Состояние / Помеха", "types": ["state_adj", "abstract_object"], "required": true },
+      { "role": "person", "label": "Кто?", "types": ["person"], "required": true },
+      { "role": "action", "label": "Продолжает делать", "types": ["action"], "required": true },
+      { "role": "place", "label": "Где?", "types": ["place"], "required": true }
+    ],
+    "structure_ru": "Despite being [Прилагательное], [Подлежащее] + [Действие] + [Место]"
+  }
+]
