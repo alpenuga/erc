@@ -1,0 +1,99 @@
+{
+  "pronouns": {
+    "personal_subject": [
+      { "en": "I", "ru": "я", "person": 1, "number": "singular" },
+      { "en": "you", "ru": "ты / вы", "person": 2, "number": "both" },
+      { "en": "he", "ru": "он", "person": 3, "number": "singular", "gender": "m" },
+      { "en": "she", "ru": "она", "person": 3, "number": "singular", "gender": "f" },
+      { "en": "it", "ru": "оно / это", "person": 3, "number": "singular", "gender": "n" },
+      { "en": "we", "ru": "мы", "person": 1, "number": "plural" },
+      { "en": "they", "ru": "они", "person": 3, "number": "plural" }
+    ],
+    "personal_object": [
+      { "en": "me", "ru": "меня / мне", "ref": "I" },
+      { "en": "you", "ru": "тебя / вам", "ref": "you" },
+      { "en": "him", "ru": "его / ему", "ref": "he" },
+      { "en": "her", "ru": "её / ей", "ref": "she" },
+      { "en": "it", "ru": "его / ему (неодуш.)", "ref": "it" },
+      { "en": "us", "ru": "нас / нам", "ref": "we" },
+      { "en": "them", "ru": "их / им", "ref": "they" }
+    ],
+    "possessive_adjectives": [
+      { "en": "my", "ru": "мой / моя / моё / мои", "ref": "I" },
+      { "en": "your", "ru": "твой / ваш", "ref": "you" },
+      { "en": "his", "ru": "его", "ref": "he" },
+      { "en": "her", "ru": "её", "ref": "she" },
+      { "en": "its", "ru": "его (неодуш.)", "ref": "it" },
+      { "en": "our", "ru": "наш", "ref": "we" },
+      { "en": "their", "ru": "их", "ref": "they" }
+    ],
+    "reflexive": [
+      { "en": "myself", "ru": "себя / сам", "ref": "I" },
+      { "en": "yourself", "ru": "себя / сам (ты)", "ref": "you" },
+      { "en": "himself", "ru": "себя / сам (он)", "ref": "he" },
+      { "en": "herself", "ru": "себя / сама (она)", "ref": "she" },
+      { "en": "itself", "ru": "себя / само", "ref": "it" },
+      { "en": "ourselves", "ru": "себя / сами", "ref": "we" },
+      { "en": "themselves", "ru": "себя / сами", "ref": "they" }
+    ]
+  },
+  "articles": {
+    "indefinite": {
+      "before_consonant": "a",
+      "before_vowel_sound": "an",
+      "rules_ru": "Используется ТОЛЬКО с исчисляемыми существительными в единственном числе при первом упоминании или когда предмет один из многих."
+    },
+    "definite": {
+      "word": "the",
+      "rules_ru": "Используется с любыми существительными, когда предмет конкретен, уже известен собеседникам или уникален в контексте."
+    },
+    "zero": {
+      "rules_ru": "Артикль не ставится во множественном числе или с неисчисляемыми существительными при обобщении, а также с именами собственными и рядом устойчивых мест (at home, at work, to school)."
+    }
+  },
+  "prepositions": {
+    "place": [
+      { "en": "at", "ru": "в / у (точечная локация, учреждение)", "usage": "at home, at school, at work, at the station" },
+      { "en": "in", "ru": "в (внутри закрытого пространства, города, страны)", "usage": "in a room, in London, in a car" },
+      { "en": "on", "ru": "на (на поверхности, в общественном транспорте)", "usage": "on the table, on the bus, on the wall" },
+      { "en": "to", "ru": "в / к (направление движения)", "usage": "go to school, travel to Spain" },
+      { "en": "from", "ru": "из / от (исходная точка)", "usage": "come from work, take from the table" }
+    ],
+    "time": [
+      { "en": "at", "ru": "в (точное время, праздники)", "usage": "at 5 o'clock, at night, at the weekend" },
+      { "en": "on", "ru": "в (дни недели, конкретные даты)", "usage": "on Monday, on the 5th of May" },
+      { "en": "in", "ru": "в / через (месяцы, годы, времена года, части суток)", "usage": "in July, in 2026, in the morning, in an hour" }
+    ],
+    "abstract_c1_c2": [
+      { "en": "despite", "ru": "несмотря на", "usage": "despite the rain / despite being tired" },
+      { "en": "in spite of", "ru": "несмотря на", "usage": "in spite of all efforts" },
+      { "en": "due to", "ru": "из-за / благодаря", "usage": "due to heavy traffic" },
+      { "en": "regardless of", "ru": "независимо от", "usage": "regardless of the cost" }
+    ]
+  },
+  "auxiliaries": {
+    "present_simple": { "affirmative": "", "negative": "do not / does not", "question": "Do / Does" },
+    "past_simple": { "affirmative": "", "negative": "did not", "question": "Did" },
+    "future_simple": { "affirmative": "will", "negative": "will not (won't)", "question": "Will" },
+    "present_continuous": { "affirmative": "am / is / are", "negative": "am not / is not / are not", "question": "Am / Is / Are" },
+    "present_perfect": { "affirmative": "have / has", "negative": "have not / has not", "question": "Have / Has" }
+  },
+  "modals": [
+    { "en": "can", "ru": "мочь / уметь", "cefr": "A1" },
+    { "en": "must", "ru": "быть обязанным", "cefr": "A1" },
+    { "en": "should", "ru": "следует (совет)", "cefr": "A2" },
+    { "en": "could", "ru": "мог бы / мог в прошлом", "cefr": "A2" },
+    { "en": "might", "ru": "возможно / маловероятное действие", "cefr": "B1" },
+    { "en": "ought to", "ru": "следовало бы (моральный долг)", "cefr": "B2" }
+  ],
+  "conjunctions": [
+    { "en": "and", "ru": "и", "cefr": "A1" },
+    { "en": "but", "ru": "но", "cefr": "A1" },
+    { "en": "because", "ru": "потому что", "cefr": "A1" },
+    { "en": "so", "ru": "поэтому", "cefr": "A2" },
+    { "en": "although", "ru": "хотя", "cefr": "B1" },
+    { "en": "whereas", "ru": "в то время как / тогда как", "cefr": "B2" },
+    { "en": "provided that", "ru": "при условии, что", "cefr": "C1" },
+    { "en": "inasmuch as", "ru": "поскольку / ввиду того что", "cefr": "C2" }
+  ]
+}
