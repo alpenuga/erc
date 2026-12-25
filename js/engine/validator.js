@@ -7,7 +7,6 @@ export class DictionaryValidator {
       return { valid: false, error: 'Слово должно быть JSON-объектом' };
     }
 
-    // Поле 'id' исключено из строго обязательных, так как normalizeWord сам генерирует {lemma}_{pos}
     const requiredFields = ['lemma', 'ru', 'pos', 'cefr', 'family_root', 'slots'];
     for (const f of requiredFields) {
       if (!word[f]) {
@@ -56,7 +55,9 @@ export class DictionaryValidator {
         comp: rawWord.forms?.comp || null,
         sup: rawWord.forms?.sup || null
       },
-      slots: Array.isArray(rawWord.slots) ? rawWord.slots : [rawWord.slots],
+      slots: Array.isArray(rawWord.slots)
+        ? rawWord.slots
+        : (rawWord.slots ? [rawWord.slots] : []),
       noun_meta: rawWord.noun_meta || null,
       verb_meta: rawWord.verb_meta || null,
       time_meta: rawWord.time_meta || null,
