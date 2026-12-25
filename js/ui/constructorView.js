@@ -27,13 +27,9 @@ export class ConstructorView {
     this.bindEvents();
   }
 
-  /**
-   * Универсальное извлечение слов для слота с объединением и дедупликацией по id
-   */
   async getWordsForSlot(slotDef) {
     if (!slotDef || !slotDef.types) return [];
-    
-    // Встроенный fallback для служебных слов C1 (уступка), если БД ещё не наполнена
+
     if (slotDef.types.includes('conjunction_adv')) {
       const dbWords = await this.db.getWordsBySlot('conjunction_adv');
       if (dbWords && dbWords.length > 0) return dbWords;
@@ -56,13 +52,126 @@ export class ConstructorView {
     return Array.from(wordMap.values());
   }
 
+  // ---------- Фильтры совместимости ----------
+
+  isCefrAllowed(word, template) {
+    const order = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+    const w = order.indexOf((word.cefr || 'A1').toUpperCase());
+    const t = order.indexOf((template.cefr || 'A1').toUpperCase());
+    if (w === -1 || t === -1) return true;
+    return w <= t;
+  }
+
+  actionTakesPlace(action) {
+    if (!action) return true;
+    const meta = action.verb_meta || {};
+    if (Array.isArray(meta.prep_patterns) &&
+        meta.prep_patterns.some(p => (p.takes || []).includes('place'))) {
+      return true;
+    }
+    if (meta.transitivity === 'intransitive') return true;
+    if (meta.takes_infinitive === true) return false;
+    return true;
+  }
+
+  actionObjectCompatible(action, object) {
+    if (!action || !object) return true;
+    const lemma = action.lemma.toLowerCase();
+
+    if (['eat', 'drink', 'cook'].includes(lemma)) {
+      return Array.isArray(object.slots) && object.slots.includes('meal');
+    }
+    if (['read', 'write', 'watch', 'buy', 'open', 'close'].includes(lemma)) {
+      if (Array.isArray(object.slots) && object.slots.includes('meal') && !object.slots.includes('object')) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  isChainOnlyAction(action) {
+    if (!action) return false;
+    const meta = action.verb_meta || {};
+    const slots = action.slots || [];
+    return meta.takes_infinitive === true && !slots.includes('action_chain');
+  }
+
+  isActionChainModal(word) {
+    return word?.verb_meta?.takes_infinitive === true;
+  }
+
+  async getFilteredWordsForSlot(slotDef, template, currentSlots = {}) {
+    let words = await this.getWordsForSlot(slotDef);
+    words = words.filter(w => this.isCefrAllowed(w, template));
+
+    if (slotDef.role === 'action') {
+      // обычный action не должен быть chain-глаголом (want/need/like/plan/try/prefer)
+      words = words.filter(w => !this.isChainOnlyAction(w));
+      if (currentSlots.place) {
+        words = words.filter(w => this.actionTakesPlace(w));
+      }
+      if (currentSlots.object) {
+        words = words.filter(w => this.actionObjectCompatible(w, currentSlots.object));
+      }
+    }
+
+    if (slotDef.role === 'action_modal') {
+      words = words.filter(w => this.isActionChainModal(w));
+    }
+
+    if (slotDef.role === 'object' && currentSlots.action) {
+      words = words.filter(w => this.actionObjectCompatible(currentSlots.action, w));
+    }
+
+    if (slotDef.role === 'place' && currentSlots.action && !this.actionTakesPlace(currentSlots.action)) {
+      return [];
+    }
+
+    return words;
+  }
+
+  // ---------- Заполнение слотов ----------
+
   async fillRandomSlots() {
     this.currentSlots = {};
-    for (const slot of this.currentTemplate.slots) {
-      const words = await this.getWordsForSlot(slot);
-      if (words && words.length > 0) {
-        const rand = words[Math.floor(Math.random() * words.length)];
-        this.currentSlots[slot.role] = rand;
+    const slots = this.currentTemplate.slots;
+
+    const firstRoles = ['person', 'state_adj', 'action_modal', 'conjunction_adv'];
+    const first = slots.filter(s => firstRoles.includes(s.role));
+    const rest = slots.filter(s => !firstRoles.includes(s.role));
+
+    for (const slot of first) {
+      const words = await this.getFilteredWordsForSlot(slot, this.currentTemplate, this.currentSlots);
+      if (words.length > 0) {
+        this.currentSlots[slot.role] = words[Math.floor(Math.random() * words.length)];
+      }
+    }
+
+    for (const slot of rest.filter(s => s.role === 'action')) {
+      const words = await this.getFilteredWordsForSlot(slot, this.currentTemplate, this.currentSlots);
+      if (words.length > 0) {
+        this.currentSlots[slot.role] = words[Math.floor(Math.random() * words.length)];
+      }
+    }
+
+    for (const slot of rest.filter(s => s.role !== 'action')) {
+      let words = await this.getFilteredWordsForSlot(slot, this.currentTemplate, this.currentSlots);
+
+      if (words.length === 0 && slot.role === 'place' &&
+          this.currentSlots.action && !this.actionTakesPlace(this.currentSlots.action)) {
+        const actionSlot = slots.find(s => s.role === 'action');
+        if (actionSlot) {
+          const actionWords = (await this.getFilteredWordsForSlot(actionSlot, this.currentTemplate, this.currentSlots))
+            .filter(w => this.actionTakesPlace(w));
+          if (actionWords.length > 0) {
+            this.currentSlots.action = actionWords[Math.floor(Math.random() * actionWords.length)];
+            words = await this.getFilteredWordsForSlot(slot, this.currentTemplate, this.currentSlots);
+          }
+        }
+      }
+
+      if (words.length > 0) {
+        this.currentSlots[slot.role] = words[Math.floor(Math.random() * words.length)];
       }
     }
   }
@@ -132,7 +241,6 @@ export class ConstructorView {
     if (this.eventsBound) return;
     this.eventsBound = true;
 
-    // Делегирование кликов по кнопкам и токенам внутри контейнера
     this.container.addEventListener('click', async (e) => {
       const slotToken = e.target.closest('.slot-token');
       if (slotToken) {
@@ -159,7 +267,6 @@ export class ConstructorView {
       }
     });
 
-    // Смена шаблона через select
     this.container.addEventListener('change', async (e) => {
       if (e.target.id === 'templateSelect') {
         const templateId = e.target.value;
@@ -170,13 +277,11 @@ export class ConstructorView {
       }
     });
 
-    // Перманентная привязка модального окна без утечек слушателей
     const modal = document.getElementById('slotModal');
     const modalCloseBtn = document.getElementById('modalCloseBtn');
     const choicesGrid = document.getElementById('modalWordChoices');
 
     if (modal && choicesGrid) {
-      // Клик по карточке слова
       choicesGrid.addEventListener('click', (e) => {
         const item = e.target.closest('.word-choice-item');
         if (!item || !this.activePickerRole) return;
@@ -192,7 +297,6 @@ export class ConstructorView {
         }
       });
 
-      // Закрытие по крестику
       if (modalCloseBtn) {
         modalCloseBtn.addEventListener('click', () => {
           modal.classList.add('hidden');
@@ -200,7 +304,6 @@ export class ConstructorView {
         });
       }
 
-      // Закрытие по клику на темный фон (backdrop)
       modal.addEventListener('click', (e) => {
         if (e.target === modal) {
           modal.classList.add('hidden');
@@ -214,27 +317,25 @@ export class ConstructorView {
     const slots = this.currentTemplate.slots;
     if (!slots || slots.length === 0) return;
 
-    // Выбираем случайный слот из структуры шаблона
     const randomSlotDef = slots[Math.floor(Math.random() * slots.length)];
-    const words = await this.getWordsForSlot(randomSlotDef);
+    const words = await this.getFilteredWordsForSlot(randomSlotDef, this.currentTemplate, this.currentSlots);
+    if (!words || words.length === 0) return;
 
-    if (words && words.length > 0) {
-      const currentWord = this.currentSlots[randomSlotDef.role];
-      const otherWords = words.filter(w => !currentWord || w.id !== currentWord.id);
-      const newWord = otherWords.length > 0
-        ? otherWords[Math.floor(Math.random() * otherWords.length)]
-        : words[0];
+    const currentWord = this.currentSlots[randomSlotDef.role];
+    const otherWords = words.filter(w => !currentWord || w.id !== currentWord.id);
+    const newWord = otherWords.length > 0
+      ? otherWords[Math.floor(Math.random() * otherWords.length)]
+      : words[0];
 
-      this.currentSlots[randomSlotDef.role] = newWord;
-      this.render();
-    }
+    this.currentSlots[randomSlotDef.role] = newWord;
+    this.render();
   }
 
   async openSlotPicker(role) {
     const slotDef = this.currentTemplate.slots.find(s => s.role === role);
     if (!slotDef) return;
 
-    const words = await this.getWordsForSlot(slotDef);
+    const words = await this.getFilteredWordsForSlot(slotDef, this.currentTemplate, this.currentSlots);
     this.activePickerRole = role;
     this.activePickerWords = words;
 
@@ -244,9 +345,9 @@ export class ConstructorView {
     const choicesGrid = document.getElementById('modalWordChoices');
 
     modalTitle.textContent = `Замена слота: ${slotDef.label}`;
-    modalSubtitle.textContent = words.length > 0 
+    modalSubtitle.textContent = words.length > 0
       ? `Выберите подходящее слово роли [${slotDef.role}] из словаря:`
-      : `В словаре пока нет слов для роли [${slotDef.role}]. Пополните словарь во вкладке «Словарь и Импорт».`;
+      : `В словаре пока нет совместимых слов для роли [${slotDef.role}]. Пополните словарь во вкладке «Словарь и Импорт».`;
 
     choicesGrid.innerHTML = words.map(w => `
       <div class="word-choice-item" data-word-id="${w.id}">
