@@ -1,5 +1,6 @@
 /**
- * Грамматический движок: правила согласования, артиклей, предлогов и литературного русского перевода
+ * Грамматический движок: правила согласования, артиклей, предлогов,
+ * направления (to/from), частотных наречий и литературного русского перевода
  */
 export class GrammarEngine {
   constructor(closedClasses = {}) {
@@ -41,6 +42,23 @@ export class GrammarEngine {
     return v + 's';
   }
 
+  isFrequencyAdverb(word) {
+    if (!word) return false;
+    const l = (word.lemma || '').toLowerCase().trim();
+    return ['always', 'usually', 'often', 'sometimes', 'seldom', 'rarely', 'never'].includes(l);
+  }
+
+  getDirectionalPrep(actionWord) {
+    if (!actionWord) return null;
+    const patterns = actionWord.verb_meta?.prep_patterns || [];
+    const match = patterns.find(p =>
+      Array.isArray(p.takes) &&
+      p.takes.includes('place') &&
+      ['to', 'from'].includes((p.prep || '').toLowerCase())
+    );
+    return match ? match.prep.toLowerCase() : null;
+  }
+
   resolvePersonToken(personWord) {
     if (!personWord) {
       return { text: 'Someone', is3rdPerson: true, subPronoun: 'he', explanation: '' };
@@ -63,7 +81,8 @@ export class GrammarEngine {
     const isPlural = ['children', 'people', 'men', 'women'].includes(lower) ||
       (lower.endsWith('s') && !lower.endsWith('ss') && !['boss'].includes(lower));
 
-    const subPronoun = ['sister', 'mother', 'girl', 'woman', 'daughter'].includes(lower)
+    const femNouns = ['sister', 'mother', 'girl', 'woman', 'daughter', 'nurse', 'grandmother', 'aunt', 'wife'];
+    const subPronoun = femNouns.includes(lower)
       ? 'she'
       : (isPlural ? 'they' : 'he');
 
@@ -115,10 +134,60 @@ export class GrammarEngine {
     };
   }
 
-  resolvePlaceToken(placeWord) {
+  /**
+   * placeWord + actionWord (опционально) для направлений to/from
+   */
+  resolvePlaceToken(placeWord, actionWord = null) {
     if (!placeWord) return { text: '', explanation: '' };
     const lemma = placeWord.lemma.toLowerCase().trim();
+    const dirPrep = this.getDirectionalPrep(actionWord);
 
+    // Направление TO
+    if (dirPrep === 'to') {
+      if (lemma === 'home') {
+        return { text: 'home', explanation: 'Устойчивое сочетание: "go home" без предлога "to".' };
+      }
+      if (['work', 'school', 'university', 'bed'].includes(lemma)) {
+        return {
+          text: `to ${lemma}`,
+          explanation: `Направление к месту "${lemma}" употребляется без артикля: "to ${lemma}".`
+        };
+      }
+      if (placeWord.noun_meta?.needs_article === false) {
+        return {
+          text: `to ${lemma}`,
+          explanation: `Направление: "to ${lemma}" без артикля.`
+        };
+      }
+      const article = this.getIndefiniteArticle(lemma);
+      return {
+        text: `to ${article} ${lemma}`,
+        explanation: `Направление к локации "${lemma}": "to ${article} ${lemma}".`
+      };
+    }
+
+    // Направление FROM
+    if (dirPrep === 'from') {
+      if (lemma === 'home') {
+        return { text: 'from home', explanation: 'Исходная точка: "from home".' };
+      }
+      if (['work', 'school', 'university'].includes(lemma)) {
+        return {
+          text: `from ${lemma}`,
+          explanation: `Исходная точка: "from ${lemma}" без артикля.`
+        };
+      }
+      if (placeWord.noun_meta?.needs_article === false) {
+        return { text: `from ${lemma}`, explanation: `Исходная точка: "from ${lemma}".` };
+      }
+      const article = this.getIndefiniteArticle(lemma);
+      return {
+        text: `from ${article} ${lemma}`,
+        explanation: `Исходная точка: "from ${article} ${lemma}".`
+      };
+    }
+
+    // Статическое место (at/in)
     if (lemma === 'home') {
       return { text: 'at home', explanation: 'Устойчивое сочетание: "at home" употребляется без артикля.' };
     }
@@ -136,15 +205,15 @@ export class GrammarEngine {
 
     if (placeWord.noun_meta?.needs_article === false) {
       return {
-        text: `${prep} ${placeWord.lemma}`,
-        explanation: `Локация "${placeWord.lemma}" употребляется с предлогом "${prep}" без артикля.`
+        text: `${prep} ${lemma}`,
+        explanation: `Локация "${lemma}" употребляется с предлогом "${prep}" без артикля.`
       };
     }
 
-    const article = this.getIndefiniteArticle(placeWord.lemma);
+    const article = this.getIndefiniteArticle(lemma);
     return {
-      text: `${prep} ${article} ${placeWord.lemma}`,
-      explanation: `Для локации "${placeWord.lemma}" используется предлог места "${prep}" и неопределённый артикль "${article}".`
+      text: `${prep} ${article} ${lemma}`,
+      explanation: `Для локации "${lemma}" используется предлог места "${prep}" и неопределённый артикль "${article}".`
     };
   }
 
@@ -181,7 +250,7 @@ export class GrammarEngine {
         explanations.push(`Пассивный залог образуется: to be (${beVerb}) + 3-я форма глагола V3 ("${v3}").`);
       }
       if (slotWords.place) {
-        const plRes = this.resolvePlaceToken(slotWords.place);
+        const plRes = this.resolvePlaceToken(slotWords.place, slotWords.action);
         tokens.push({ role: 'place', text: plRes.text, lemma: slotWords.place.lemma, word: slotWords.place });
       }
       if (slotWords.person) {
@@ -226,7 +295,7 @@ export class GrammarEngine {
         explanations.push(aRes.explanation);
       }
       if (slotWords.place) {
-        const plRes = this.resolvePlaceToken(slotWords.place);
+        const plRes = this.resolvePlaceToken(slotWords.place, slotWords.action);
         tokens.push({ role: 'place', text: plRes.text, lemma: slotWords.place.lemma, word: slotWords.place });
       }
       return this.finalizeSentence(tokens, explanations, slotWords, template, polarity);
@@ -241,6 +310,9 @@ export class GrammarEngine {
       explanations.push(pRes.explanation);
     }
 
+    let timeHandled = false;
+    const isFreqTime = this.isFrequencyAdverb(slotWords.time);
+
     if (template.id === 'b1_verb_infinitive_object') {
       if (slotWords.action_modal) {
         const modalRes = this.resolveActionToken(slotWords.action_modal, is3rdPerson, polarity);
@@ -251,20 +323,40 @@ export class GrammarEngine {
         tokens.push({ role: 'action', text: `to ${slotWords.action.lemma}`, lemma: slotWords.action.lemma, word: slotWords.action });
       }
     } else if (slotWords.action && template.id !== 'a2_state_reason') {
-      const aRes = this.resolveActionToken(slotWords.action, is3rdPerson, polarity);
-      tokens.push({ role: 'action', text: aRes.text, lemma: slotWords.action.lemma, word: slotWords.action });
-      explanations.push(aRes.explanation);
+      if (template.id === 'a1_svpt_basic' && isFreqTime) {
+        const freq = slotWords.time.lemma.toLowerCase();
+        const verbForm = is3rdPerson ? this.makeThirdPersonPresent(slotWords.action) : slotWords.action.lemma;
+        let text;
+        if (freq === 'never') {
+          text = `never ${verbForm}`;
+          explanations.push(`Наречие "never" стоит перед смысловым глаголом и само выражает отрицание: "never ${verbForm}".`);
+        } else if (polarity === 'negative') {
+          const aux = is3rdPerson ? 'does not' : 'do not';
+          text = `${aux} ${freq} ${slotWords.action.lemma}`;
+          explanations.push(`Отрицание с частотным наречием: ${aux} + ${freq} + инфинитив "${slotWords.action.lemma}".`);
+        } else {
+          text = `${freq} ${verbForm}`;
+          explanations.push(`Частотное наречие "${freq}" в Present Simple ставится перед смысловым глаголом: "${freq} ${verbForm}".`);
+        }
+        tokens.push({ role: 'action', text, lemma: slotWords.action.lemma, word: slotWords.action });
+        timeHandled = true;
+      } else {
+        const aRes = this.resolveActionToken(slotWords.action, is3rdPerson, polarity);
+        tokens.push({ role: 'action', text: aRes.text, lemma: slotWords.action.lemma, word: slotWords.action });
+        explanations.push(aRes.explanation);
+      }
     }
 
-    // A2: Состояние + Причина — теперь по отдельным токенам
+    // A2: Состояние + Причина — отдельными токенами
     if (template.id === 'a2_state_reason' && slotWords.state_adj) {
       const beVerb = slotWords.person?.lemma?.toLowerCase() === 'i'
         ? 'am'
         : (is3rdPerson ? 'is' : 'are');
+      const beNeg = polarity === 'negative' ? `${beVerb} not` : beVerb;
 
       tokens.push({
         role: 'state_adj',
-        text: `${beVerb} ${slotWords.state_adj.lemma}`,
+        text: `${beNeg} ${slotWords.state_adj.lemma}`,
         lemma: slotWords.state_adj.lemma,
         word: slotWords.state_adj
       });
@@ -284,7 +376,7 @@ export class GrammarEngine {
       });
 
       explanations.push(
-        `Состояние: to be ("${beVerb}") + "${slotWords.state_adj.lemma}". ` +
+        `Состояние: to be ("${beNeg}") + "${slotWords.state_adj.lemma}". ` +
         `Союз "because" вводит придаточное с подлежащим "${subjectPronoun}".`
       );
 
@@ -307,11 +399,11 @@ export class GrammarEngine {
       explanations.push(oRes.explanation);
     }
     if (slotWords.place) {
-      const plRes = this.resolvePlaceToken(slotWords.place);
+      const plRes = this.resolvePlaceToken(slotWords.place, slotWords.action);
       tokens.push({ role: 'place', text: plRes.text, lemma: slotWords.place.lemma, word: slotWords.place });
       explanations.push(plRes.explanation);
     }
-    if (slotWords.time) {
+    if (slotWords.time && !timeHandled) {
       const tRes = this.resolveTimeToken(slotWords.time);
       tokens.push({ role: 'time', text: tRes.text, lemma: slotWords.time.lemma, word: slotWords.time });
       explanations.push(tRes.explanation);
@@ -348,21 +440,32 @@ export class GrammarEngine {
     let pPersonNum = '3s';
 
     const pronounMap = {
-      'i': { text: 'Я', num: '1s' },
-      'you': { text: 'Ты', num: '2s' },
+      'i': { text: 'Я', num: '1s', gender: 'm' },
+      'you': { text: 'Ты', num: '2s', gender: 'm' },
       'he': { text: 'Он', num: '3s', gender: 'm' },
       'she': { text: 'Она', num: '3s', gender: 'f' },
       'it': { text: 'Оно', num: '3s', gender: 'n' },
-      'we': { text: 'Мы', num: '1pl' },
-      'they': { text: 'Они', num: '3pl' }
+      'we': { text: 'Мы', num: '1pl', gender: 'pl' },
+      'they': { text: 'Они', num: '3pl', gender: 'pl' }
+    };
+
+    const pluralRuMap = {
+      'children': 'Мои дети',
+      'people': 'Люди',
+      'men': 'Мужчины',
+      'women': 'Женщины'
     };
 
     if (pronounMap[pLemma]) {
       pRu = pronounMap[pLemma].text;
       pPersonNum = pronounMap[pLemma].num;
-      if (pronounMap[pLemma].gender) pGender = pronounMap[pLemma].gender;
+      pGender = pronounMap[pLemma].gender || 'm';
+    } else if (pluralRuMap[pLemma]) {
+      pRu = pluralRuMap[pLemma];
+      pPersonNum = '3pl';
+      pGender = 'pl';
     } else if (person) {
-      const femWords = ['sister', 'mother', 'daughter', 'woman', 'girl'];
+      const femWords = ['sister', 'mother', 'daughter', 'woman', 'girl', 'grandmother', 'aunt', 'wife', 'nurse'];
       const isFem = femWords.includes(pLemma);
       pGender = isFem ? 'f' : 'm';
       const myPrefix = isFem ? 'Моя' : 'Мой';
@@ -370,7 +473,50 @@ export class GrammarEngine {
       pPersonNum = '3s';
     }
 
-    const conjugateRuVerb = (actionWord) => {
+    const adjRuMap = {
+      'hungry': { m: 'голоден', f: 'голодна', n: 'голодно', pl: 'голодны' },
+      'tired': { m: 'устал', f: 'устала', n: 'устало', pl: 'устали' },
+      'happy': { m: 'счастлив', f: 'счастлива', n: 'счастливо', pl: 'счастливы' },
+      'unhappy': { m: 'несчастлив', f: 'несчастлива', n: 'несчастливо', pl: 'несчастливы' },
+      'sad': { m: 'грустен', f: 'грустна', n: 'грустно', pl: 'грустны' },
+      'busy': { m: 'занят', f: 'занята', n: 'занято', pl: 'заняты' },
+      'ready': { m: 'готов', f: 'готова', n: 'готово', pl: 'готовы' },
+      'thirsty': { m: 'испытывает жажду', f: 'испытывает жажду', n: 'испытывает жажду', pl: 'испытывают жажду' },
+      'friendly': { m: 'дружелюбен', f: 'дружелюбна', n: 'дружелюбно', pl: 'дружелюбны' },
+      'healthy': { m: 'здоров', f: 'здорова', n: 'здорово', pl: 'здоровы' },
+      'unhealthy': { m: 'нездоров', f: 'нездорова', n: 'нездорово', pl: 'нездоровы' },
+      'careful': { m: 'осторожен', f: 'осторожна', n: 'осторожно', pl: 'осторожны' },
+      'big': { m: 'большой', f: 'большая', n: 'большое', pl: 'большие' },
+      'small': { m: 'маленький', f: 'маленькая', n: 'маленькое', pl: 'маленькие' },
+      'good': { m: 'хороший', f: 'хорошая', n: 'хорошее', pl: 'хорошие' },
+      'bad': { m: 'плохой', f: 'плохая', n: 'плохое', pl: 'плохие' },
+      'new': { m: 'новый', f: 'новая', n: 'новое', pl: 'новые' },
+      'old': { m: 'старый', f: 'старая', n: 'старое', pl: 'старые' },
+      'fast': { m: 'быстрый', f: 'быстрая', n: 'быстрое', pl: 'быстрые' },
+      'slow': { m: 'медленный', f: 'медленная', n: 'медленное', pl: 'медленные' },
+      'easy': { m: 'лёгок', f: 'легка', n: 'легко', pl: 'легки' },
+      'difficult': { m: 'труден', f: 'трудна', n: 'трудно', pl: 'трудны' },
+      'interesting': { m: 'интересен', f: 'интересна', n: 'интересно', pl: 'интересны' },
+      'boring': { m: 'скучен', f: 'скучна', n: 'скучно', pl: 'скучны' },
+      'expensive': { m: 'дорог', f: 'дорога', n: 'дорого', pl: 'дороги' },
+      'cheap': { m: 'дёшев', f: 'дешева', n: 'дёшево', pl: 'дешевы' },
+      'clean': { m: 'чист', f: 'чиста', n: 'чисто', pl: 'чисты' },
+      'dirty': { m: 'грязен', f: 'грязна', n: 'грязно', pl: 'грязны' },
+      'quiet': { m: 'тих', f: 'тиха', n: 'тихо', pl: 'тихи' },
+      'safe': { m: 'безопасен', f: 'безопасна', n: 'безопасно', pl: 'безопасны' },
+      'dangerous': { m: 'опасен', f: 'опасна', n: 'опасно', pl: 'опасны' },
+      'strong': { m: 'силён', f: 'сильна', n: 'сильно', pl: 'сильны' },
+      'weak': { m: 'слаб', f: 'слаба', n: 'слабо', pl: 'слабы' },
+      'kind': { m: 'добр', f: 'добра', n: 'добро', pl: 'добры' },
+      'polite': { m: 'вежлив', f: 'вежлива', n: 'вежливо', pl: 'вежливы' },
+      'full': { m: 'сыт', f: 'сыта', n: 'сыто', pl: 'сыты' },
+      'young': { m: 'молод', f: 'молода', n: 'молодо', pl: 'молоды' },
+      'hot': { m: 'горяч', f: 'горяча', n: 'горячо', pl: 'горячи' },
+      'cold': { m: 'холоден', f: 'холодна', n: 'холодно', pl: 'холодны' },
+      'beautiful': { m: 'красив', f: 'красива', n: 'красиво', pl: 'красивы' }
+    };
+
+    const conjugateRuVerb = (actionWord, forceNeg = isNeg) => {
       if (!actionWord) return 'делает';
       const lemma = actionWord.lemma?.toLowerCase();
 
@@ -385,6 +531,9 @@ export class GrammarEngine {
         'want': { '1s': 'хочу', '2s': 'хочешь', '3s': 'хочет', '3pl': 'хотят', '1pl': 'хотим' },
         'plan': { '1s': 'планирую', '2s': 'планируешь', '3s': 'планирует', '3pl': 'планируют', '1pl': 'планируем' },
         'like': { '1s': 'люблю', '2s': 'любишь', '3s': 'любит', '3pl': 'любят', '1pl': 'любим' },
+        'love': { '1s': 'люблю', '2s': 'любишь', '3s': 'любит', '3pl': 'любят', '1pl': 'любим' },
+        'prefer': { '1s': 'предпочитаю', '2s': 'предпочитаешь', '3s': 'предпочитает', '3pl': 'предпочитают', '1pl': 'предпочитаем' },
+        'try': { '1s': 'пытаюсь', '2s': 'пытаешься', '3s': 'пытается', '3pl': 'пытаются', '1pl': 'пытаемся' },
         'live': { '1s': 'живу', '2s': 'живёшь', '3s': 'живёт', '3pl': 'живут', '1pl': 'живём' },
         'cook': { '1s': 'готовлю', '2s': 'готовишь', '3s': 'готовит', '3pl': 'готовят', '1pl': 'готовим' },
         'see': { '1s': 'вижу', '2s': 'видишь', '3s': 'видит', '3pl': 'видят', '1pl': 'видим' },
@@ -406,13 +555,45 @@ export class GrammarEngine {
         'play': { '1s': 'играю', '2s': 'играешь', '3s': 'играет', '3pl': 'играют', '1pl': 'играем' },
         'finish': { '1s': 'заканчиваю', '2s': 'заканчиваешь', '3s': 'заканчивает', '3pl': 'заканчивают', '1pl': 'заканчиваем' },
         'start': { '1s': 'начинаю', '2s': 'начинаешь', '3s': 'начинает', '3pl': 'начинают', '1pl': 'начинаем' },
-        'prefer': { '1s': 'предпочитаю', '2s': 'предпочитаешь', '3s': 'предпочитает', '3pl': 'предпочитают', '1pl': 'предпочитаем' },
-        'try': { '1s': 'пытаюсь', '2s': 'пытаешься', '3s': 'пытается', '3pl': 'пытаются', '1pl': 'пытаемся' }
+        'go': { '1s': 'иду', '2s': 'идёшь', '3s': 'идёт', '3pl': 'идут', '1pl': 'идём' },
+        'come': { '1s': 'прихожу', '2s': 'приходишь', '3s': 'приходит', '3pl': 'приходят', '1pl': 'приходим' },
+        'take': { '1s': 'беру', '2s': 'берёшь', '3s': 'берёт', '3pl': 'берут', '1pl': 'берём' },
+        'get': { '1s': 'получаю', '2s': 'получаешь', '3s': 'получает', '3pl': 'получают', '1pl': 'получаем' },
+        'make': { '1s': 'делаю', '2s': 'делаешь', '3s': 'делает', '3pl': 'делают', '1pl': 'делаем' },
+        'give': { '1s': 'даю', '2s': 'даёшь', '3s': 'даёт', '3pl': 'дают', '1pl': 'даём' },
+        'put': { '1s': 'кладу', '2s': 'кладёшь', '3s': 'кладёт', '3pl': 'кладут', '1pl': 'кладём' },
+        'say': { '1s': 'говорю', '2s': 'говоришь', '3s': 'говорит', '3pl': 'говорят', '1pl': 'говорим' },
+        'tell': { '1s': 'рассказываю', '2s': 'рассказываешь', '3s': 'рассказывает', '3pl': 'рассказывают', '1pl': 'рассказываем' },
+        'ask': { '1s': 'спрашиваю', '2s': 'спрашиваешь', '3s': 'спрашивает', '3pl': 'спрашивают', '1pl': 'спрашиваем' },
+        'answer': { '1s': 'отвечаю', '2s': 'отвечаешь', '3s': 'отвечает', '3pl': 'отвечают', '1pl': 'отвечаем' },
+        'know': { '1s': 'знаю', '2s': 'знаешь', '3s': 'знает', '3pl': 'знают', '1pl': 'знаем' },
+        'think': { '1s': 'думаю', '2s': 'думаешь', '3s': 'думает', '3pl': 'думают', '1pl': 'думаем' },
+        'understand': { '1s': 'понимаю', '2s': 'понимаешь', '3s': 'понимает', '3pl': 'понимают', '1pl': 'понимаем' },
+        'remember': { '1s': 'помню', '2s': 'помнишь', '3s': 'помнит', '3pl': 'помнят', '1pl': 'помним' },
+        'forget': { '1s': 'забываю', '2s': 'забываешь', '3s': 'забывает', '3pl': 'забывают', '1pl': 'забываем' },
+        'feel': { '1s': 'чувствую', '2s': 'чувствуешь', '3s': 'чувствует', '3pl': 'чувствуют', '1pl': 'чувствуем' },
+        'hate': { '1s': 'ненавижу', '2s': 'ненавидишь', '3s': 'ненавидит', '3pl': 'ненавидят', '1pl': 'ненавидим' },
+        'hope': { '1s': 'надеюсь', '2s': 'надеешься', '3s': 'надеется', '3pl': 'надеются', '1pl': 'надеемся' },
+        'travel': { '1s': 'путешествую', '2s': 'путешествуешь', '3s': 'путешествует', '3pl': 'путешествуют', '1pl': 'путешествуем' },
+        'visit': { '1s': 'навещаю', '2s': 'навещаешь', '3s': 'навещает', '3pl': 'навещают', '1pl': 'навещаем' },
+        'stay': { '1s': 'остаюсь', '2s': 'остаёшься', '3s': 'остаётся', '3pl': 'остаются', '1pl': 'остаёмся' },
+        'wait': { '1s': 'жду', '2s': 'ждёшь', '3s': 'ждёт', '3pl': 'ждут', '1pl': 'ждём' },
+        'carry': { '1s': 'несу', '2s': 'несёшь', '3s': 'несёт', '3pl': 'несут', '1pl': 'несём' },
+        'sit': { '1s': 'сижу', '2s': 'сидишь', '3s': 'сидит', '3pl': 'сидят', '1pl': 'сидим' },
+        'stand': { '1s': 'стою', '2s': 'стоишь', '3s': 'стоит', '3pl': 'стоят', '1pl': 'стоим' },
+        'wear': { '1s': 'ношу', '2s': 'носишь', '3s': 'носит', '3pl': 'носят', '1pl': 'носим' },
+        'use': { '1s': 'использую', '2s': 'используешь', '3s': 'использует', '3pl': 'используют', '1pl': 'используем' },
+        'find': { '1s': 'нахожу', '2s': 'находишь', '3s': 'находит', '3pl': 'находят', '1pl': 'находим' },
+        'lose': { '1s': 'теряю', '2s': 'теряешь', '3s': 'теряет', '3pl': 'теряют', '1pl': 'теряем' },
+        'keep': { '1s': 'держу', '2s': 'держишь', '3s': 'держит', '3pl': 'держат', '1pl': 'держим' },
+        'turn': { '1s': 'поворачиваю', '2s': 'поворачиваешь', '3s': 'поворачивает', '3pl': 'поворачивают', '1pl': 'поворачиваем' },
+        'move': { '1s': 'двигаюсь', '2s': 'двигаешься', '3s': 'двигается', '3pl': 'двигаются', '1pl': 'двигаемся' },
+        'change': { '1s': 'меняю', '2s': 'меняешь', '3s': 'меняет', '3pl': 'меняют', '1pl': 'меняем' }
       };
 
       if (verbTable[lemma] && verbTable[lemma][pPersonNum]) {
         const form = verbTable[lemma][pPersonNum];
-        return isNeg ? `не ${form}` : form;
+        return forceNeg ? `не ${form}` : form;
       }
 
       let ruBase = actionWord.ru || actionWord.lemma;
@@ -420,12 +601,65 @@ export class GrammarEngine {
       if (ruBase.endsWith('ть')) {
         ruBase = ruBase.slice(0, -2) + (pPersonNum === '3s' ? 'ет' : 'ут');
       }
-      return isNeg ? `не ${ruBase}` : ruBase;
+      return forceNeg ? `не ${ruBase}` : ruBase;
     };
 
-    const declinePlace = (placeWord) => {
+    const declinePlace = (placeWord, actionWord = null) => {
       if (!placeWord) return '';
       const lemma = placeWord.lemma?.toLowerCase();
+      const dirPrep = this.getDirectionalPrep(actionWord);
+
+      if (dirPrep === 'to') {
+        const dirMap = {
+          'home': 'домой',
+          'work': 'на работу',
+          'school': 'в школу',
+          'university': 'в университет',
+          'office': 'в офис',
+          'park': 'в парк',
+          'hospital': 'в больницу',
+          'kitchen': 'на кухню',
+          'gym': 'в зал',
+          'library': 'в библиотеку',
+          'cafe': 'в кафе',
+          'restaurant': 'в ресторан',
+          'room': 'в комнату',
+          'flat': 'в квартиру',
+          'shop': 'в магазин',
+          'supermarket': 'в супермаркет',
+          'hotel': 'в отель',
+          'bank': 'в банк',
+          'airport': 'в аэропорт',
+          'station': 'на станцию',
+          'city': 'в город',
+          'house': 'в дом',
+          'bedroom': 'в спальню',
+          'market': 'на рынок',
+          'beach': 'на пляж',
+          'museum': 'в музей',
+          'cinema': 'в кинотеатр'
+        };
+        if (dirMap[lemma]) return dirMap[lemma];
+        return `в (${placeWord.ru || placeWord.lemma})`;
+      }
+
+      if (dirPrep === 'from') {
+        const fromMap = {
+          'home': 'из дома',
+          'work': 'с работы',
+          'school': 'из школы',
+          'university': 'из университета',
+          'office': 'из офиса',
+          'park': 'из парка',
+          'hospital': 'из больницы',
+          'shop': 'из магазина',
+          'supermarket': 'из супермаркета',
+          'city': 'из города'
+        };
+        if (fromMap[lemma]) return fromMap[lemma];
+        return `из (${placeWord.ru || placeWord.lemma})`;
+      }
+
       const placeMap = {
         'home': 'дома',
         'work': 'на работе',
@@ -447,7 +681,13 @@ export class GrammarEngine {
         'bank': 'в банке',
         'airport': 'в аэропорту',
         'station': 'на станции',
-        'city': 'в городе'
+        'city': 'в городе',
+        'house': 'в доме',
+        'bedroom': 'в спальне',
+        'market': 'на рынке',
+        'beach': 'на пляже',
+        'museum': 'в музее',
+        'cinema': 'в кинотеатре'
       };
       if (placeMap[lemma]) return placeMap[lemma];
       return `в (${placeWord.ru || placeWord.lemma})`;
@@ -483,7 +723,32 @@ export class GrammarEngine {
         'phone': 'телефон',
         'key': 'ключ',
         'bag': 'сумку',
-        'money': 'деньги'
+        'money': 'деньги',
+        'door': 'дверь',
+        'window': 'окно',
+        'bed': 'кровать',
+        'sofa': 'диван',
+        'lamp': 'лампу',
+        'clock': 'часы',
+        'television': 'телевизор',
+        'glass': 'стакан',
+        'shirt': 'рубашку',
+        'dress': 'платье',
+        'shoes': 'обувь',
+        'coat': 'пальто',
+        'umbrella': 'зонт',
+        'bike': 'велосипед',
+        'bus': 'автобус',
+        'soup': 'суп',
+        'salad': 'салат',
+        'rice': 'рис',
+        'chicken': 'курицу',
+        'fish': 'рыбу',
+        'egg': 'яйцо',
+        'juice': 'сок',
+        'banana': 'банан',
+        'orange': 'апельсин',
+        'ice cream': 'мороженое'
       };
       return objMap[lemma] || (objectWord.ru || objectWord.lemma);
     };
@@ -493,7 +758,11 @@ export class GrammarEngine {
       const lemma = timeWord.lemma?.toLowerCase();
       const timeMap = {
         'monday': 'в понедельник',
+        'tuesday': 'во вторник',
+        'wednesday': 'в среду',
+        'thursday': 'в четверг',
         'friday': 'в пятницу',
+        'saturday': 'в субботу',
         'sunday': 'в воскресенье',
         'morning': 'утром',
         'afternoon': 'днём',
@@ -505,10 +774,18 @@ export class GrammarEngine {
         'tomorrow': 'завтра',
         'the weekend': 'на выходных',
         'always': 'всегда',
+        'usually': 'обычно',
         'often': 'часто',
         'sometimes': 'иногда',
+        'seldom': 'редко',
+        'rarely': 'редко',
         'never': 'никогда',
-        'every day': 'каждый день'
+        'every day': 'каждый день',
+        'last week': 'на прошлой неделе',
+        'next week': 'на следующей неделе',
+        'noon': 'в полдень',
+        'here': 'здесь',
+        'there': 'там'
       };
       return timeMap[lemma] || (timeWord.ru || timeWord.lemma);
     };
@@ -524,15 +801,25 @@ export class GrammarEngine {
     if (template.id === 'c1_c2_concession_despite') {
       const adj = slotWords.state_adj?.ru || 'усталость';
       const a = conjugateRuVerb(slotWords.action);
-      const pl = declinePlace(slotWords.place);
+      const pl = declinePlace(slotWords.place, slotWords.action);
       return `Несмотря на состояние (${adj}), ${pRu.toLowerCase()} ${a} ${pl}.`;
     }
 
     if (template.id === 'a2_state_reason' && slotWords.state_adj) {
-      const adj = (slotWords.state_adj.ru || 'рад').toLowerCase();
+      const lemma = slotWords.state_adj.lemma?.toLowerCase();
+      const forms = adjRuMap[lemma];
+      const key = pGender === 'f' ? 'f' : ((pPersonNum === '3pl' || pPersonNum === '1pl' || pGender === 'pl') ? 'pl' : 'm');
+      let adjRu;
+      if (forms) {
+        adjRu = forms[key];
+      } else {
+        adjRu = (slotWords.state_adj.ru || 'рад').toLowerCase();
+      }
+      if (isNeg) adjRu = `не ${adjRu}`;
+
       const a = conjugateRuVerb(slotWords.action);
-      const pl = declinePlace(slotWords.place);
-      return `${pRu} — ${adj}, потому что ${a} ${pl}.`;
+      const pl = declinePlace(slotWords.place, slotWords.action);
+      return `${pRu} — ${adjRu}, потому что ${a} ${pl}.`;
     }
 
     if (template.id === 'b1_verb_infinitive_object') {
@@ -542,13 +829,23 @@ export class GrammarEngine {
       return `${pRu} ${modal} ${actionRu} ${o}.`;
     }
 
-    const a = conjugateRuVerb(slotWords.action);
+    const freqWord = this.isFrequencyAdverb(slotWords.time) ? slotWords.time : null;
+    const freqLemma = freqWord?.lemma?.toLowerCase();
+    const effectiveNeg = freqLemma === 'never' ? true : isNeg;
+
+    const a = conjugateRuVerb(slotWords.action, effectiveNeg);
     const isNeedVerb = slotWords.action?.lemma?.toLowerCase() === 'need';
     const o = declineObject(slotWords.object, isNeedVerb);
-    const pl = declinePlace(slotWords.place);
+    const pl = declinePlace(slotWords.place, slotWords.action);
     const t = declineTime(slotWords.time);
 
-    const parts = [pRu, a, o, pl, t].filter(Boolean);
-    return parts.join(' ') + '.';
+    let parts;
+    if (freqWord) {
+      parts = [pRu, t, a, o, pl];
+    } else {
+      parts = [pRu, a, o, pl, t];
+    }
+
+    return parts.filter(Boolean).join(' ') + '.';
   }
 }
