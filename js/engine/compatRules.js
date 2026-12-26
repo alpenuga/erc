@@ -28,7 +28,7 @@ const WORK_PLACES = setOf([
 ]);
 const STUDY_PLACES = setOf(['school', 'university', 'library', 'home', 'room', 'cafe']);
 const LIVE_PLACES = setOf(['home', 'house', 'flat', 'city']);
-const SLEEP_PLACES = setOf(['home', 'house', 'hotel', 'room', 'bedroom']);
+const SLEEP_PLACES = setOf(['home', 'hotel', 'room', 'bedroom']);
 const COOK_PLACES = setOf(['home', 'kitchen', 'restaurant', 'cafe', 'hotel']);
 const EAT_PLACES = setOf(['home', 'kitchen', 'cafe', 'restaurant', 'hotel', 'school', 'office', 'park', 'beach']);
 const DRINK_PLACES = setOf(['home', 'kitchen', 'cafe', 'restaurant', 'hotel', 'school', 'office', 'beach']);
@@ -43,7 +43,7 @@ const RUN_PLACES = setOf(['park', 'beach', 'city', 'school', 'gym', 'home']);
 const SIT_PLACES = setOf(['home', 'room', 'kitchen', 'park', 'beach', 'cafe', 'restaurant', 'hotel', 'library', 'museum', 'cinema', 'gym', 'school', 'office']);
 const STAND_PLACES = setOf(['station', 'shop', 'supermarket', 'cafe', 'restaurant', 'park', 'home', 'room', 'kitchen', 'hotel', 'airport', 'museum', 'cinema', 'gym', 'beach']);
 const WAIT_PLACES = setOf(['station', 'airport', 'cafe', 'restaurant', 'shop', 'supermarket', 'office', 'school', 'park', 'home', 'hotel']);
-const STAY_PLACES = setOf(['home', 'house', 'flat', 'hotel', 'room', 'bedroom', 'city', 'school']);
+const STAY_PLACES = setOf(['home', 'flat', 'hotel', 'room', 'bedroom', 'city', 'school']);
 const HELP_PLACES = setOf(['home', 'school', 'kitchen', 'shop', 'supermarket', 'office', 'hospital', 'restaurant', 'cafe', 'hotel']);
 const TEACH_PLACES = setOf(['school', 'university', 'library', 'home', 'office', 'room', 'cafe']);
 const PAY_PLACES = setOf(['shop', 'supermarket', 'cafe', 'restaurant', 'hotel', 'station', 'airport']);
