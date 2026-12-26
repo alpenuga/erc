@@ -42,6 +42,16 @@ class App {
     this.bindNavigation();
     this.bindThemeToggle();
 
+    window.addEventListener('erc-dictionary-updated', async () => {
+      if (this.currentTab === 'constructor' && this.views.constructor?.fillRandomSlots) {
+        await this.views.constructor.fillRandomSlots();
+        this.views.constructor.render();
+      }
+      if (this.currentTab === 'families' && this.views.families?.init) {
+        await this.views.families.init();
+      }
+    });
+
     await this.views.constructor.init();
   }
 
@@ -72,7 +82,7 @@ class App {
     const btn = document.getElementById('themeToggleBtn');
     const html = document.documentElement;
 
-    const savedTheme = localStorage.getItem('erc_theme') || 
+    const savedTheme = localStorage.getItem('erc_theme') ||
       (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
     html.setAttribute('data-theme', savedTheme);
 
