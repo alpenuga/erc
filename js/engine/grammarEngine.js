@@ -452,19 +452,31 @@ export class GrammarEngine {
   }
 
   finalizeSentence(tokens, explanations, slotWords, template, polarity) {
-    let enText = tokens.map(t => t.text).join(' ');
-    enText = enText.replace(/\s+,/g, ',');
-    enText = enText.charAt(0).toUpperCase() + enText.slice(1);
-    if (!enText.endsWith('.')) enText += '.';
-
-    const ruText = this.generateRussianTranslation(slotWords, template, polarity);
-    return {
-      en: enText,
-      ru: ruText,
-      tokens,
-      explanations: explanations.filter(Boolean)
-    };
+  // Капитализируем первый токен, т.к. UI рендерит токены по отдельности
+  if (tokens.length > 0 && tokens[0].text) {
+    const first = tokens[0].text;
+    tokens[0].text = first.charAt(0).toUpperCase() + first.slice(1);
   }
+
+  let enText = tokens.map(t => t.text).join(' ');
+  enText = enText.replace(/\s+,/g, ',');
+  if (enText) {
+    enText = enText.charAt(0).toUpperCase() + enText.slice(1);
+  }
+  if (!enText.endsWith('.')) enText += '.';
+
+  let ruText = this.generateRussianTranslation(slotWords, template, polarity);
+  if (ruText) {
+    ruText = ruText.charAt(0).toUpperCase() + ruText.slice(1);
+  }
+
+  return {
+    en: enText,
+    ru: ruText,
+    tokens,
+    explanations: explanations.filter(Boolean)
+  };
+}
 
   generateRussianTranslation(slotWords, template, polarity = 'positive') {
     const isNeg = polarity === 'negative';
