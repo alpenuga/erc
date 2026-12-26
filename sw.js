@@ -1,4 +1,4 @@
-const CACHE_NAME = 'rulecraft-cache-v7';
+const CACHE_NAME = 'rulecraft-cache-v8';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -15,6 +15,7 @@ const ASSETS_TO_CACHE = [
   './js/ui/importView.js',
   './data/closed_classes.json',
   './data/templates.json',
+  './data/dictionaries.json',
   './data/starter_a1_a2.json',
   './data/icon-192.svg',
   './data/icon-512.svg'
@@ -23,7 +24,6 @@ const ASSETS_TO_CACHE = [
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then(async (cache) => {
-      // Кэшируем поштучно, чтобы ошибка 404 на одном файле не блокировала установку всего PWA
       for (const asset of ASSETS_TO_CACHE) {
         try {
           await cache.add(asset);
@@ -40,9 +40,7 @@ self.addEventListener('activate', (event) => {
     caches.keys().then((keys) => {
       return Promise.all(
         keys.map((key) => {
-          if (key !== CACHE_NAME) {
-            return caches.delete(key);
-          }
+          if (key !== CACHE_NAME) return caches.delete(key);
         })
       );
     }).then(() => self.clients.claim())
@@ -52,24 +50,38 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
 
-  // Не перехватываем сетевые вызовы к внешним серверам (Google API и др.)
-  if (!event.request.url.startsWith(self.location.origin)) {
+  // Не перехватываем внешние запросы (Google API и т.п.)
+  if (!event.request.url.startsWith(self.location.origin)) return;
+
+  const url = new URL(event.request.url);
+
+  // JSON словарей и манифест словарей — network-first, чтобы обновления сразу доходили
+  if (url.pathname.includes('/data/') && url.pathname.endsWith('.json')) {
+    event.respondWith(
+      fetch(event.request, { cache: 'no-store' })
+        .then((networkResponse) => {
+          if (networkResponse && networkResponse.ok) {
+            const copy = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+          }
+          return networkResponse;
+        })
+        .catch(() => caches.match(event.request, { ignoreSearch: true }))
+    );
     return;
   }
 
+  // Остальные ресурсы — cache-first с фолбэком в сеть
   event.respondWith(
     caches.match(event.request).then((cachedResponse) => {
-      if (cachedResponse) {
-        return cachedResponse;
-      }
+      if (cachedResponse) return cachedResponse;
+
       return fetch(event.request).then((networkResponse) => {
         if (!networkResponse || networkResponse.status !== 200 || networkResponse.type !== 'basic') {
           return networkResponse;
         }
         const responseToCache = networkResponse.clone();
-        caches.open(CACHE_NAME).then((cache) => {
-          cache.put(event.request, responseToCache);
-        });
+        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, responseToCache));
         return networkResponse;
       });
     }).catch(() => {
