@@ -1032,19 +1032,28 @@ export class GrammarEngine {
     }
 
     // 5. B1: Модальный + инфинитив + объект
-    if (template.id === 'b1_verb_infinitive_object') {
-      const modalLemma = slotWords.action_modal?.lemma?.toLowerCase();
-      const actionRu = this.cleanRu(slotWords.action?.ru || slotWords.action?.lemma || '');
-      const o = declineObject(slotWords.object);
+if (template.id === 'b1_verb_infinitive_object') {
+  const modalLemma = slotWords.action_modal?.lemma?.toLowerCase();
+  let actionRu = this.cleanRu(slotWords.action?.ru || slotWords.action?.lemma || '');
+  const objLemma = slotWords.object?.lemma?.toLowerCase() || '';
 
-      if (modalLemma === 'need') {
-        const neg = isNeg ? 'не ' : '';
-        return `${dativePerson} ${neg}нужно ${actionRu} ${o}.`.replace(/\s+/g, ' ').trim();
-      }
+  if (slotWords.action?.lemma?.toLowerCase() === 'make' && [
+    'breakfast', 'lunch', 'dinner', 'tea', 'coffee', 'sandwich',
+    'pizza', 'salad', 'soup', 'rice', 'chicken', 'fish', 'meat', 'egg', 'juice'
+  ].includes(objLemma)) {
+    actionRu = 'готовить';
+  }
 
-      const modal = conjugateRuVerb(slotWords.action_modal, isNeg, true);
-      return `${pRu} ${modal} ${actionRu} ${o}.`.replace(/\s+/g, ' ').trim();
-    }
+  const o = declineObject(slotWords.object);
+
+  if (modalLemma === 'need') {
+    const neg = isNeg ? 'не ' : '';
+    return `${dativePerson} ${neg}нужно ${actionRu} ${o}.`.replace(/\s+/g, ' ').trim();
+  }
+
+  const modal = conjugateRuVerb(slotWords.action_modal, isNeg, true);
+  return `${pRu} ${modal} ${actionRu} ${o}.`.replace(/\s+/g, ' ').trim();
+}
 
     // 6. Стандартные A1 (SVPT / SVO+place / SVO+time)
     const freqWord = this.isFrequencyAdverb(slotWords.time) ? slotWords.time : null;
