@@ -15,9 +15,60 @@ const unionOfSets = (sets) => {
   return out;
 };
 
-export const TIME_EXCLUDED = setOf(['here', 'there']);
-export const CHAIN_MODALS = setOf(['want', 'need', 'like', 'love', 'prefer', 'plan', 'try', 'hate', 'hope']);
+export const TIME_EXCLUDED = setOf([
+  'here', 'there',
+  'yesterday', 'tomorrow', 'last week', 'next week'
+]);
+export const CHAIN_MODALS = setOf(['want', 'need', 'like', 'love', 'prefer', 'plan', 'try', 'hope']);
 export const FREQUENCY_ADVERBS = setOf(['always', 'usually', 'often', 'sometimes', 'seldom', 'rarely', 'never']);
+
+export function isTimeCompatibleWithAction(action, time, template = null) {
+  if (!action || !time) return true;
+  const a = lemmaOf(action);
+  const t = lemmaOf(time);
+
+  if (TIME_EXCLUDED.has(t)) return false;
+
+  if (a === 'live') {
+    return FREQUENCY_ADVERBS.has(t) || t === 'now';
+  }
+
+  if (a === 'sleep') {
+    const allowed = new Set([
+      'night', 'morning', 'afternoon', 'evening',
+      'every day', 'now',
+      ...Array.from(FREQUENCY_ADVERBS)
+    ]);
+    return allowed.has(t);
+  }
+
+  if (a === 'have breakfast') {
+    const allowed = new Set([
+      'morning', 'every day', 'now',
+      ...Array.from(FREQUENCY_ADVERBS),
+      'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday', 'the weekend'
+    ]);
+    return allowed.has(t);
+  }
+  if (a === 'have lunch') {
+    const allowed = new Set([
+      'afternoon', 'noon', 'every day', 'now',
+      ...Array.from(FREQUENCY_ADVERBS),
+      'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday', 'the weekend'
+    ]);
+    return allowed.has(t);
+  }
+  if (a === 'have dinner') {
+    const allowed = new Set([
+      'evening', 'night', 'every day', 'now',
+      ...Array.from(FREQUENCY_ADVERBS),
+      'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday', 'the weekend'
+    ]);
+    return allowed.has(t);
+  }
+
+  return true;
+}
 
 // ---------- Семантические классы мест ----------
 
@@ -39,9 +90,9 @@ const SPEAK_PLACES = setOf(['home', 'school', 'university', 'office', 'cafe', 'r
 const LISTEN_PLACES = setOf(['home', 'room', 'school', 'university', 'cafe', 'restaurant', 'hotel', 'park']);
 const PLAY_PLACES = setOf(['park', 'beach', 'school', 'gym', 'home', 'room', 'city']);
 const WALK_STATIC_PLACES = setOf(['park', 'beach', 'city', 'home', 'school', 'university', 'office', 'shop', 'supermarket', 'station', 'airport', 'hotel', 'cafe', 'restaurant']);
-const RUN_PLACES = setOf(['park', 'beach', 'city', 'school', 'gym', 'home']);
+const RUN_PLACES = setOf(['park', 'beach', 'city', 'gym']);
 const SIT_PLACES = setOf(['home', 'room', 'kitchen', 'park', 'beach', 'cafe', 'restaurant', 'hotel', 'library', 'museum', 'cinema', 'gym', 'school', 'office']);
-const STAND_PLACES = setOf(['station', 'shop', 'supermarket', 'cafe', 'restaurant', 'park', 'home', 'room', 'kitchen', 'hotel', 'airport', 'museum', 'cinema', 'gym', 'beach']);
+const STAND_PLACES = setOf(['station', 'cafe', 'restaurant', 'park', 'home', 'room', 'kitchen', 'hotel', 'airport', 'museum', 'cinema', 'gym', 'beach']);
 const WAIT_PLACES = setOf(['station', 'airport', 'cafe', 'restaurant', 'shop', 'supermarket', 'office', 'school', 'park', 'home', 'hotel']);
 const STAY_PLACES = setOf(['home', 'flat', 'hotel', 'room', 'bedroom', 'city', 'school']);
 const HELP_PLACES = setOf(['home', 'school', 'kitchen', 'shop', 'supermarket', 'office', 'hospital', 'restaurant', 'cafe', 'hotel']);
@@ -66,8 +117,8 @@ const MOVE_DEST = setOf(['city', 'house', 'flat', 'office']);
 
 const COME_DEST = setOf([
   'home', 'house', 'flat', 'room', 'bedroom', 'kitchen', 'school', 'university',
-  'office', 'shop', 'supermarket', 'hospital', 'cafe', 'restaurant', 'hotel',
-  'bank', 'airport', 'station', 'park', 'gym', 'library', 'work'
+  'office', 'shop', 'supermarket', 'cafe', 'restaurant', 'hotel',
+  'airport', 'station', 'park', 'gym', 'library', 'work'
 ]);
 
 const ACTION_PLACE_SETS = {
@@ -274,7 +325,6 @@ const MODAL_ACTIONS = {
   prefer: setOf(['read', 'write', 'watch', 'eat', 'drink', 'cook', 'drive', 'wear', 'use']),
   plan: setOf(['read', 'write', 'watch', 'buy', 'eat', 'drink', 'cook', 'make', 'take', 'get', 'wear', 'use', 'find', 'drive', 'see']),
   try: setOf(['read', 'write', 'cook', 'make', 'open', 'close', 'use', 'find', 'carry', 'drive', 'see', 'eat', 'drink', 'wear']),
-  hate: setOf(['read', 'write', 'watch', 'cook', 'make', 'wear', 'use', 'drive', 'see', 'eat', 'drink']),
   hope: setOf(['buy', 'get', 'take', 'find', 'see'])
 };
 const B1_ALL_ACTIONS = unionOfSets(Object.values(MODAL_ACTIONS));
@@ -294,9 +344,6 @@ const PASSIVE_ACTION_OBJECTS = {
   close: OPENABLE,
   wear: WEARABLE,
   use: USABLE,
-  find: FINDABLE,
-  lose: LOSEABLE,
-  keep: KEEPABLE,
   drive: DRIVEABLE
 };
 const PASSIVE_PLACE_SETS = {
@@ -312,9 +359,6 @@ const PASSIVE_PLACE_SETS = {
   close: OPEN_CLOSE_PLACES,
   wear: WEAR_PLACES,
   use: USE_PLACES,
-  find: FIND_LOSE_PLACES,
-  lose: FIND_LOSE_PLACES,
-  keep: KEEP_PLACES,
   drive: DRIVE_DEST
 };
 const ALL_PASSIVE_OBJECTS = unionOfSets(Object.values(PASSIVE_ACTION_OBJECTS));
@@ -482,7 +526,10 @@ export function isPersonActionPlaceCompatible(person, action, place) {
     ];
     if (disallowedCooks.includes(p)) return false;
   }
-
+// В школе играют только дети/ученики
+if (a === 'play' && pl === 'school') {
+  return ['child', 'son', 'daughter', 'student'].includes(p);
+}
   if (p === 'child' && a.startsWith('have ')) {
     return setOf(['home', 'kitchen', 'school', 'park', 'beach', 'cafe', 'restaurant', 'hotel']).has(pl);
   }
@@ -509,16 +556,8 @@ export function filterWordsForSlotCompat(template, role, words, currentSlots = {
   const curPerson = cur.person;
 
   if (role === 'time') {
-    let filtered = list.filter(w => !TIME_EXCLUDED.has(lemmaOf(w)));
-    if (tid === 'a1_svpt_basic' && curAction && lemmaOf(curAction) === 'live') {
-      // live — постоянное состояние: только частотные наречия или now
-      filtered = filtered.filter(w => {
-        const l = lemmaOf(w);
-        return FREQUENCY_ADVERBS.has(l) || l === 'now';
-      });
-    }
-    return filtered;
-  }
+  return list.filter(w => isTimeCompatibleWithAction(curAction, w, template));
+}
 
   if (role === 'person') {
     return list.filter(w => {
@@ -567,14 +606,15 @@ export function filterWordsForSlotCompat(template, role, words, currentSlots = {
       if (CHAIN_MODALS.has(l)) return false;
 
       if (tid === 'a1_svpt_basic') {
-        if (!PLACE_ONLY_ACTION_KEYS.has(l)) return false;
-        const set = PLACE_ONLY_ACTION_SETS[l];
-        if (!set) return false;
-        if (curPlace && !set.has(lemmaOf(curPlace))) return false;
-        if (curPerson && !isPersonActionCompatible(curPerson, w)) return false;
-        if (curPerson && curPlace && !isPersonActionPlaceCompatible(curPerson, w, curPlace)) return false;
-        return true;
-      }
+  if (!PLACE_ONLY_ACTION_KEYS.has(l)) return false;
+  const set = PLACE_ONLY_ACTION_SETS[l];
+  if (!set) return false;
+  if (curPlace && !set.has(lemmaOf(curPlace))) return false;
+  if (curPerson && !isPersonActionCompatible(curPerson, w)) return false;
+  if (curPerson && curPlace && !isPersonActionPlaceCompatible(curPerson, w, curPlace)) return false;
+  if (cur.time && !isTimeCompatibleWithAction(w, cur.time, template)) return false;
+  return true;
+}
       if (tid === 'a1_svo_meal_place') {
         if (!SVO_PLACE_ACTIONS.has(l) || !ACTION_OBJECTS[l] || !SVO_PLACE_SETS[l]) return false;
         if (curObject && !ACTION_OBJECTS[l].has(lemmaOf(curObject))) return false;
@@ -584,11 +624,12 @@ export function filterWordsForSlotCompat(template, role, words, currentSlots = {
         return true;
       }
       if (tid === 'a1_svo_time') {
-        if (!SVO_TIME_ACTIONS.has(l) || !ACTION_OBJECTS[l]) return false;
-        if (curObject && !ACTION_OBJECTS[l].has(lemmaOf(curObject))) return false;
-        if (curPerson && !isPersonActionCompatible(curPerson, w)) return false;
-        return true;
-      }
+  if (!SVO_TIME_ACTIONS.has(l) || !ACTION_OBJECTS[l]) return false;
+  if (curObject && !ACTION_OBJECTS[l].has(lemmaOf(curObject))) return false;
+  if (curPerson && !isPersonActionCompatible(curPerson, w)) return false;
+  if (cur.time && !isTimeCompatibleWithAction(w, cur.time, template)) return false;
+  return true;
+}
       if (tid === 'a2_state_reason') {
         if (!PLACE_ONLY_ACTION_KEYS.has(l)) return false;
         if (!curState) {
@@ -676,15 +717,19 @@ export function filterWordsForSlotCompat(template, role, words, currentSlots = {
         return true;
       }
       if (tid === 'b2_passive_voice') {
-        if (curAction) {
-          const set = PASSIVE_PLACE_SETS[lemmaOf(curAction)];
-          if (!set || !set.has(pl)) return false;
-        } else if (!ALL_PASSIVE_PLACES.has(pl)) {
-          return false;
-        }
-        if (curPerson && curAction && !isPersonActionPlaceCompatible(curPerson, curAction, w)) return false;
-        return true;
-      }
+  const objLemma = curObject?.lemma?.toLowerCase();
+  if (objLemma === 'car' && ['kitchen', 'room', 'bedroom', 'cafe', 'restaurant', 'library', 'gym'].includes(pl)) {
+    return false;
+  }
+  if (curAction) {
+    const set = PASSIVE_PLACE_SETS[lemmaOf(curAction)];
+    if (!set || !set.has(pl)) return false;
+  } else if (!ALL_PASSIVE_PLACES.has(pl)) {
+    return false;
+  }
+  if (curPerson && curAction && !isPersonActionPlaceCompatible(curPerson, curAction, w)) return false;
+  return true;
+}
       if (tid === 'c1_c2_concession_despite') {
         if (curAction) {
           const set = CONCESSION_PLACE_SETS[lemmaOf(curAction)] || ACTION_PLACE_SETS[lemmaOf(curAction)];
@@ -781,10 +826,10 @@ export function buildRandomFrame(template, pools, rnd = Math.random) {
       result.action = combo.action;
       result.place = place;
     }
-    const times = (pool.time || []).filter(t => !TIME_EXCLUDED.has(lemmaOf(t)));
-    if (times.length && lemmaOf(result.action) !== 'live') {
-      result.time = pickRandom(times, rnd);
-    }
+    const times = (pool.time || []).filter(t => isTimeCompatibleWithAction(result.action, t, template));
+if (times.length) {
+  result.time = pickRandom(times, rnd);
+}
   }
 
   else if (tid === 'a1_svo_meal_place') {
@@ -827,8 +872,8 @@ export function buildRandomFrame(template, pools, rnd = Math.random) {
       result.action = combo.action;
       result.object = object;
     }
-    const times = (pool.time || []).filter(t => !TIME_EXCLUDED.has(lemmaOf(t)));
-    if (times.length) result.time = pickRandom(times, rnd);
+    const times = (pool.time || []).filter(t => isTimeCompatibleWithAction(result.action, t, template));
+if (times.length) result.time = pickRandom(times, rnd);
   }
 
   else if (tid === 'a1_sv_quality') {
