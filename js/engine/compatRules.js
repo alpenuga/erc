@@ -24,7 +24,7 @@ export const FREQUENCY_ADVERBS = setOf(['always', 'usually', 'often', 'sometimes
 const WORK_PLACES = setOf([
   'office', 'shop', 'supermarket', 'hospital', 'bank', 'airport', 'station',
   'school', 'university', 'library', 'cafe', 'restaurant', 'hotel', 'gym',
-  'home', 'house'
+  'home'
 ]);
 const STUDY_PLACES = setOf(['school', 'university', 'library', 'home', 'room', 'cafe']);
 const LIVE_PLACES = setOf(['home', 'house', 'flat', 'city']);
@@ -64,6 +64,12 @@ const DRIVE_DEST = setOf([
 const TRAVEL_DEST = setOf(['city', 'beach', 'hotel', 'museum', 'cinema']);
 const MOVE_DEST = setOf(['city', 'house', 'flat', 'office']);
 
+const COME_DEST = setOf([
+  'home', 'house', 'flat', 'room', 'bedroom', 'kitchen', 'school', 'university',
+  'office', 'shop', 'supermarket', 'hospital', 'cafe', 'restaurant', 'hotel',
+  'bank', 'airport', 'station', 'park', 'gym', 'library', 'work'
+]);
+
 const ACTION_PLACE_SETS = {
   work: WORK_PLACES,
   study: STUDY_PLACES,
@@ -91,7 +97,7 @@ const ACTION_PLACE_SETS = {
   pay: PAY_PLACES,
   meet: MEET_PLACES,
   go: GO_DEST,
-  come: GO_DEST,
+  come: COME_DEST,
   move: MOVE_DEST,
   drive: DRIVE_DEST,
   travel: TRAVEL_DEST
