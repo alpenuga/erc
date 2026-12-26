@@ -22,6 +22,26 @@ export class ImportView {
 
     this.container.innerHTML = `
       <div class="card">
+        <h2 class="card-title" style="margin-top:0;">Обновление встроенных словарей</h2>
+        <p style="font-size:0.9rem; color:var(--text-muted); margin-bottom:0.75rem;">
+          Подтягивает новые и изменённые слова из <code>data/*.json</code> в локальную базу IndexedDB.
+          Освоенные словоформы в разделе «Семьи и Словоформы» сохраняются.
+        </p>
+
+        <div id="dictStatsBox" style="font-size:0.85rem; color:var(--text-muted); margin-bottom:0.75rem; line-height:1.55;">
+          Загрузка статистики…
+        </div>
+
+        <div class="btn-group">
+          <button id="dictSyncBtn" class="btn btn-primary">🔄 Обновить встроенные словари</button>
+          <button id="dictResetBtn" class="btn btn-secondary">🧹 Пересобрать словарь из встроенных</button>
+          <button id="dictClearCacheBtn" class="btn btn-secondary">♻️ Сбросить кэш SW и перезагрузить</button>
+        </div>
+
+        <div id="dictSyncStatus" style="margin-top:0.75rem; font-size:0.85rem; color:var(--text-muted);"></div>
+      </div>
+
+      <div class="card">
         <h2 class="card-title">Google Gemini API: Настройка</h2>
         <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:1rem;">
           Ключ хранится <strong>исключительно в вашем браузере</strong> (IndexedDB). Запросы отправляются напрямую в Google API.
@@ -97,6 +117,42 @@ export class ImportView {
         <button id="importJsonBtn" class="btn btn-secondary">Импортировать JSON</button>
       </div>
     `;
+
+    await this.renderDictionaryStats();
+  }
+
+  async renderDictionaryStats() {
+    const box = this.container.querySelector('#dictStatsBox');
+    if (!box) return;
+
+    try {
+      const stats = await this.db.getDictionaryStats();
+
+      const cefrStr = Object.entries(stats.byCefr || {})
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([k, v]) => `${k}: ${v}`)
+        .join(' · ') || '—';
+
+      const lastSync = stats.lastSync
+        ? new Date(stats.lastSync).toLocaleString()
+        : 'ещё не синхронизировалось';
+
+      const filesStr = (stats.loadedFiles || [])
+        .map(f => {
+          const name = f.url.split('/').pop();
+          return f.skipped ? `${name} (нет файла)` : name;
+        })
+        .join(', ') || '—';
+
+      box.innerHTML = `
+        <div><strong>Всего слов:</strong> ${stats.wordsCount} (${cefrStr})</div>
+        <div><strong>Освоено словоформ:</strong> ${stats.masteredCount}</div>
+        <div><strong>Версия словаря:</strong> ${stats.version || '—'} · <strong>Обновлено:</strong> ${lastSync}</div>
+        <div><strong>Файлы:</strong> ${filesStr}</div>
+      `;
+    } catch (e) {
+      box.textContent = 'Не удалось получить статистику: ' + e.message;
+    }
   }
 
   bindEvents() {
@@ -104,6 +160,81 @@ export class ImportView {
     this.eventsBound = true;
 
     this.container.addEventListener('click', async (e) => {
+      // ===== Синхронизация словарей =====
+      if (e.target.closest('#dictSyncBtn')) {
+        const btn = e.target.closest('#dictSyncBtn');
+        const status = this.container.querySelector('#dictSyncStatus');
+        btn.disabled = true;
+        status.textContent = 'Синхронизация…';
+        try {
+          const res = await this.db.syncBuiltInDictionaries({
+            force: true,
+            onProgress: ({ stage, url, index, total, count }) => {
+              if (stage === 'fetch') {
+                status.textContent = `Загрузка ${index + 1}/${total}: ${url}`;
+              } else if (stage === 'save') {
+                status.textContent = `Сохранение ${count ?? ''} слов…`;
+              }
+            }
+          });
+          status.textContent = res.upToDate
+            ? 'Словарь уже актуален.'
+            : `Готово: добавлено ${res.added}, обновлено ${res.updated}` +
+              (res.errors?.length ? `, предупреждений: ${res.errors.length}` : '');
+          if (res.errors?.length) console.warn(res.errors);
+          await this.renderDictionaryStats();
+          window.dispatchEvent(new CustomEvent('erc-dictionary-updated', { detail: res }));
+        } catch (err) {
+          status.textContent = 'Ошибка: ' + err.message;
+        } finally {
+          btn.disabled = false;
+        }
+        return;
+      }
+
+      if (e.target.closest('#dictResetBtn')) {
+        if (!confirm('Удалить текущий список слов и залить встроенные словари заново? Пользовательские импортированные слова будут удалены. Освоенные словоформы сохранятся.')) {
+          return;
+        }
+        const btn = e.target.closest('#dictResetBtn');
+        const status = this.container.querySelector('#dictSyncStatus');
+        btn.disabled = true;
+        status.textContent = 'Пересборка словаря…';
+        try {
+          const res = await this.db.resetDictionaryToBuiltIn();
+          status.textContent = `Пересобрано: добавлено ${res.added}, обновлено ${res.updated}`;
+          await this.renderDictionaryStats();
+          window.dispatchEvent(new CustomEvent('erc-dictionary-updated', { detail: res }));
+        } catch (err) {
+          status.textContent = 'Ошибка: ' + err.message;
+        } finally {
+          btn.disabled = false;
+        }
+        return;
+      }
+
+      if (e.target.closest('#dictClearCacheBtn')) {
+        const btn = e.target.closest('#dictClearCacheBtn');
+        const status = this.container.querySelector('#dictSyncStatus');
+        btn.disabled = true;
+        status.textContent = 'Очистка кэша и обновление Service Worker…';
+        try {
+          if ('caches' in window) {
+            const keys = await caches.keys();
+            await Promise.all(keys.map(k => caches.delete(k)));
+          }
+          if ('serviceWorker' in navigator) {
+            const regs = await navigator.serviceWorker.getRegistrations();
+            await Promise.all(regs.map(r => r.update().catch(() => {})));
+          }
+        } catch (err) {
+          console.warn(err);
+        }
+        window.location.reload();
+        return;
+      }
+
+      // ===== Gemini API =====
       if (e.target.id === 'saveKeyBtn') {
         const key = this.container.querySelector('#apiKeyInput').value;
         if (!key) return alert('Введите API-ключ.');
@@ -167,6 +298,7 @@ export class ImportView {
           alert('Все слова успешно размечены, объединены в словарные семьи и добавлены в словарь!');
           this.container.querySelector('#plainWordsInput').value = '';
           progressBox.classList.add('hidden');
+          await this.renderDictionaryStats();
         } catch (err) {
           alert('Ошибка конвертации: ' + err.message);
           progressBox.classList.add('hidden');
@@ -200,6 +332,8 @@ export class ImportView {
           await this.db.saveWordsBatch(normalized);
           alert(`Успешно импортировано ${normalized.length} слов!`);
           this.container.querySelector('#jsonTextInput').value = '';
+          await this.renderDictionaryStats();
+          window.dispatchEvent(new CustomEvent('erc-dictionary-updated', { detail: { added: normalized.length } }));
         } catch (err) {
           alert('Ошибка валидации JSON: ' + err.message);
         }
@@ -234,7 +368,6 @@ export class ImportView {
       const trimmed = line.trim();
       if (!trimmed) continue;
 
-      // Делим строго по тире с пробелами вокруг, либо по табуляции/точке с запятой
       const match = trimmed.match(/^(.+?)\s*(?:\s+[-—]\s+|[;\t])\s*(.+)$/);
       if (match) {
         result.push({
