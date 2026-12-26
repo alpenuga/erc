@@ -69,6 +69,14 @@ export class GrammarEngine {
       .trim();
   }
 
+  isProfession(lemma) {
+    const l = (lemma || '').toLowerCase().trim();
+    return [
+      'teacher', 'doctor', 'nurse', 'driver', 'chef', 'waiter', 'cashier',
+      'engineer', 'scientist', 'artist', 'musician', 'manager', 'worker', 'student'
+    ].includes(l);
+  }
+
   resolvePersonToken(personWord) {
     if (!personWord) {
       return { text: 'Someone', is3rdPerson: true, subPronoun: 'he', explanation: '' };
@@ -95,6 +103,15 @@ export class GrammarEngine {
     const subPronoun = femNouns.includes(lower)
       ? 'she'
       : (isPlural ? 'they' : 'he');
+
+    if (this.isProfession(lower)) {
+      return {
+        text: `The ${lemma}`,
+        is3rdPerson: !isPlural,
+        subPronoun: subPronoun,
+        explanation: `Профессия/роль "${lemma}" в общем значении употребляется с определителем "The" (или "a/an").`
+      };
+    }
 
     return {
       text: `My ${lemma}`,
@@ -202,7 +219,6 @@ export class GrammarEngine {
       };
     }
 
-    // Статическое место
     if (lemma === 'home') {
       return { text: 'at home', explanation: 'Устойчивое сочетание: "at home" употребляется без артикля.' };
     }
@@ -275,10 +291,16 @@ export class GrammarEngine {
         tokens.push({ role: 'place', text: plRes.text, lemma: slotWords.place.lemma, word: slotWords.place });
       }
       if (slotWords.person) {
-        const isPronoun = ['i', 'you', 'he', 'she', 'it', 'we', 'they'].includes(slotWords.person.lemma.toLowerCase());
-        const agentText = isPronoun
-          ? `by ${this.getObjectivePronoun(slotWords.person.lemma)}`
-          : `by my ${slotWords.person.lemma}`;
+        const pLemma = slotWords.person.lemma.toLowerCase();
+        const isPronoun = ['i', 'you', 'he', 'she', 'it', 'we', 'they'].includes(pLemma);
+        let agentText;
+        if (isPronoun) {
+          agentText = `by ${this.getObjectivePronoun(pLemma)}`;
+        } else if (this.isProfession(pLemma)) {
+          agentText = `by the ${pLemma}`;
+        } else {
+          agentText = `by my ${pLemma}`;
+        }
         tokens.push({ role: 'person', text: agentText, lemma: slotWords.person.lemma, word: slotWords.person });
         explanations.push(`Исполнитель действия вводится предлогом "by" (${agentText}).`);
       }
@@ -452,31 +474,30 @@ export class GrammarEngine {
   }
 
   finalizeSentence(tokens, explanations, slotWords, template, polarity) {
-  // Капитализируем первый токен, т.к. UI рендерит токены по отдельности
-  if (tokens.length > 0 && tokens[0].text) {
-    const first = tokens[0].text;
-    tokens[0].text = first.charAt(0).toUpperCase() + first.slice(1);
-  }
+    if (tokens.length > 0 && tokens[0].text) {
+      const first = tokens[0].text;
+      tokens[0].text = first.charAt(0).toUpperCase() + first.slice(1);
+    }
 
-  let enText = tokens.map(t => t.text).join(' ');
-  enText = enText.replace(/\s+,/g, ',');
-  if (enText) {
-    enText = enText.charAt(0).toUpperCase() + enText.slice(1);
-  }
-  if (!enText.endsWith('.')) enText += '.';
+    let enText = tokens.map(t => t.text).join(' ');
+    enText = enText.replace(/\s+,/g, ',');
+    if (enText) {
+      enText = enText.charAt(0).toUpperCase() + enText.slice(1);
+    }
+    if (!enText.endsWith('.')) enText += '.';
 
-  let ruText = this.generateRussianTranslation(slotWords, template, polarity);
-  if (ruText) {
-    ruText = ruText.charAt(0).toUpperCase() + ruText.slice(1);
-  }
+    let ruText = this.generateRussianTranslation(slotWords, template, polarity);
+    if (ruText) {
+      ruText = ruText.charAt(0).toUpperCase() + ruText.slice(1);
+    }
 
-  return {
-    en: enText,
-    ru: ruText,
-    tokens,
-    explanations: explanations.filter(Boolean)
-  };
-}
+    return {
+      en: enText,
+      ru: ruText,
+      tokens,
+      explanations: explanations.filter(Boolean)
+    };
+  }
 
   generateRussianTranslation(slotWords, template, polarity = 'positive') {
     const isNeg = polarity === 'negative';
@@ -516,9 +537,37 @@ export class GrammarEngine {
       const femWords = ['sister', 'mother', 'daughter', 'woman', 'girl', 'grandmother', 'aunt', 'wife', 'nurse'];
       const isFem = femWords.includes(pLemma);
       pGender = isFem ? 'f' : 'm';
-      const myPrefix = isFem ? 'Моя' : 'Мой';
-      pRu = `${myPrefix} ${this.cleanRu(person.ru || person.lemma)}`;
+      if (this.isProfession(pLemma)) {
+        pRu = this.cleanRu(person.ru || person.lemma);
+      } else {
+        const myPrefix = isFem ? 'Моя' : 'Мой';
+        pRu = `${myPrefix} ${this.cleanRu(person.ru || person.lemma)}`;
+      }
       pPersonNum = '3s';
+    }
+
+    // Дательный падеж для B1 need to
+    const dativeMap = {
+      'i': 'Мне', 'you': 'Тебе', 'he': 'Ему', 'she': 'Ей', 'it': 'Ему', 'we': 'Нам', 'they': 'Им',
+      'mother': 'Моей матери', 'father': 'Моему отцу', 'parent': 'Моему родителю',
+      'sister': 'Моей сестре', 'brother': 'Моему брату', 'son': 'Моему сыну',
+      'daughter': 'Моей дочери', 'child': 'Моему ребёнку', 'friend': 'Моему другу',
+      'neighbor': 'Моему соседу',
+      'teacher': 'Учителю', 'doctor': 'Врачу', 'nurse': 'Медсестре', 'driver': 'Водителю',
+      'chef': 'Повару', 'waiter': 'Официанту', 'cashier': 'Кассиру', 'engineer': 'Инженеру',
+      'scientist': 'Учёному', 'artist': 'Художнику', 'musician': 'Музыканту',
+      'manager': 'Менеджеру', 'worker': 'Работнику', 'student': 'Студенту'
+    };
+    const dativePerson = dativeMap[pLemma] || pRu;
+
+    // Местоимение для второй части C1
+    let subjectPronounRu = pRu;
+    if (pronounMap[pLemma]) {
+      subjectPronounRu = pronounMap[pLemma].text;
+    } else if (pluralRuMap[pLemma]) {
+      subjectPronounRu = pluralRuMap[pLemma];
+    } else if (person) {
+      subjectPronounRu = pPersonNum === '3pl' ? 'Они' : (pGender === 'f' ? 'Она' : 'Он');
     }
 
     const adjRuMap = {
@@ -564,24 +613,32 @@ export class GrammarEngine {
       'beautiful': { m: 'красив', f: 'красива', n: 'красиво', pl: 'красивы' }
     };
 
+    const fullAdjLemmas = new Set(['big', 'small', 'good', 'bad', 'new', 'old', 'fast', 'slow', 'beautiful']);
+
     const getAdjRu = (word) => {
-      if (!word) return '';
+      if (!word) return { text: '', withDash: false };
       const lemma = word.lemma?.toLowerCase();
       const forms = adjRuMap[lemma];
       const key = pGender === 'f' ? 'f'
         : ((pPersonNum === '3pl' || pPersonNum === '1pl' || pGender === 'pl') ? 'pl' : 'm');
       let adjRu = forms ? forms[key] : this.cleanRu(word.ru || '').toLowerCase();
       if (isNeg) adjRu = `не ${adjRu}`;
-      return { text: adjRu, noDash: lemma === 'thirsty' };
+      return { text: adjRu, withDash: fullAdjLemmas.has(lemma) };
     };
 
-    const conjugateRuVerb = (actionWord, forceNeg = isNeg, hasObject = false) => {
+    const conjugateRuVerb = (actionWord, forceNeg = isNeg, hasObject = false, placeLemma = '') => {
       if (!actionWord) return 'делает';
       let lemma = actionWord.lemma?.toLowerCase();
 
-      // drive без объекта — «едет», с объектом — «водит»
       if (lemma === 'drive' && !hasObject) {
         lemma = 'drive_move';
+      }
+
+      if (lemma === 'go' && placeLemma === 'city') {
+        lemma = 'go_city';
+      }
+      if (lemma === 'come' && placeLemma === 'city') {
+        lemma = 'come_city';
       }
 
       const verbTable = {
@@ -626,7 +683,9 @@ export class GrammarEngine {
         'have lunch': { '1s': 'обедаю', '2s': 'обедаешь', '3s': 'обедает', '3pl': 'обедают', '1pl': 'обедаем' },
         'have dinner': { '1s': 'ужинаю', '2s': 'ужинаешь', '3s': 'ужинает', '3pl': 'ужинают', '1pl': 'ужинаем' },
         'go': { '1s': 'иду', '2s': 'идёшь', '3s': 'идёт', '3pl': 'идут', '1pl': 'идём' },
+        'go_city': { '1s': 'еду', '2s': 'едешь', '3s': 'едет', '3pl': 'едут', '1pl': 'едем' },
         'come': { '1s': 'прихожу', '2s': 'приходишь', '3s': 'приходит', '3pl': 'приходят', '1pl': 'приходим' },
+        'come_city': { '1s': 'приезжаю', '2s': 'приезжаешь', '3s': 'приезжает', '3pl': 'приезжают', '1pl': 'приезжаем' },
         'take': { '1s': 'беру', '2s': 'берёшь', '3s': 'берёт', '3pl': 'берут', '1pl': 'берём' },
         'get': { '1s': 'получаю', '2s': 'получаешь', '3s': 'получает', '3pl': 'получают', '1pl': 'получаем' },
         'make': { '1s': 'делаю', '2s': 'делаешь', '3s': 'делает', '3pl': 'делают', '1pl': 'делаем' },
@@ -659,7 +718,6 @@ export class GrammarEngine {
         'change': { '1s': 'меняю', '2s': 'меняешь', '3s': 'меняет', '3pl': 'меняют', '1pl': 'меняем' }
       };
 
-      // make + еда/напиток → готовит
       if (lemma === 'make' && hasObject) {
         const objLemma = slotWords.object?.lemma?.toLowerCase() || '';
         const foodOrDrink = [
@@ -890,8 +948,11 @@ export class GrammarEngine {
 
     // 1. Пассив B2
     if (template.id === 'b2_passive_voice') {
-      const o = declineObject(slotWords.object);
+      const passiveSubject = slotWords.object
+        ? this.cleanRu(slotWords.object.ru || slotWords.object.lemma)
+        : 'Объект';
       const pl = declinePlace(slotWords.place, slotWords.action);
+
       const passiveRuMap = {
         read: 'читается',
         write: 'пишется',
@@ -914,58 +975,74 @@ export class GrammarEngine {
       const vBase = passiveRuMap[actionLemma] || 'выполняется';
       const v = isNeg ? `не ${vBase}` : vBase;
 
+      const pronounInstr = {
+        'i': 'мной', 'you': 'тобой', 'he': 'им', 'she': 'ей', 'it': 'им',
+        'we': 'нами', 'they': 'ими'
+      };
+      const familyInstr = {
+        mother: 'моей мамой', father: 'моим отцом', parent: 'моим родителем',
+        sister: 'моей сестрой', brother: 'моим братом', son: 'моим сыном',
+        daughter: 'моей дочерью', child: 'моим ребёнком', friend: 'моим другом',
+        neighbor: 'моим соседом'
+      };
+      const profInstr = {
+        teacher: 'учителем', doctor: 'врачом', nurse: 'медсестрой', driver: 'водителем',
+        chef: 'поваром', waiter: 'официантом', cashier: 'кассиром', engineer: 'инженером',
+        scientist: 'учёным', artist: 'художником', musician: 'музыкантом',
+        manager: 'менеджером', worker: 'работником', student: 'студентом'
+      };
+
       let agent = '';
       if (pLemma) {
-        const instrMap = {
-          'i': 'мной', 'you': 'тобой', 'he': 'им', 'she': 'ей', 'it': 'им',
-          'we': 'нами', 'they': 'ими',
-          'teacher': 'учителем', 'mother': 'мамой', 'father': 'папой',
-          'sister': 'сестрой', 'brother': 'братом', 'friend': 'другом',
-          'manager': 'менеджером', 'doctor': 'врачом', 'driver': 'водителем',
-          'worker': 'работником', 'nurse': 'медсестрой', 'chef': 'поваром'
-        };
-        agent = instrMap[pLemma] || pRu.toLowerCase();
+        agent = pronounInstr[pLemma] || familyInstr[pLemma] || profInstr[pLemma] || pRu.toLowerCase();
       }
 
-      const objPart = o ? o.charAt(0).toUpperCase() + o.slice(1) : 'Объект';
-      return `${objPart} ${v} ${pl}${agent ? ` (${agent})` : ''}.`;
+      const objPart = passiveSubject.charAt(0).toUpperCase() + passiveSubject.slice(1);
+      return `${objPart} ${v} ${pl}${agent ? ` ${agent}` : ''}.`;
     }
 
     // 2. Уступка C1
     if (template.id === 'c1_c2_concession_despite') {
       const adjInfo = getAdjRu(slotWords.state_adj);
-      const a = conjugateRuVerb(slotWords.action, isNeg, false);
+      const placeLemma = slotWords.place?.lemma?.toLowerCase() || '';
+      const a = conjugateRuVerb(slotWords.action, isNeg, false, placeLemma);
       const pl = declinePlace(slotWords.place, slotWords.action);
       const pLower = pRu.toLowerCase();
-      const clause = adjInfo.noDash
-        ? `${pLower} ${adjInfo.text}`
-        : `${pLower} — ${adjInfo.text}`;
-      return `Несмотря на то, что ${clause}, ${pLower} ${a} ${pl}.`;
+      const subjRu = subjectPronounRu.toLowerCase();
+      return `Несмотря на то, что ${pLower} ${adjInfo.text}, ${subjRu} ${a} ${pl}.`;
     }
 
     // 3. A1: Качество/состояние
     if (template.id === 'a1_sv_quality' && slotWords.state_adj) {
       const adjInfo = getAdjRu(slotWords.state_adj);
-      return adjInfo.noDash
-        ? `${pRu} ${adjInfo.text}.`
-        : `${pRu} — ${adjInfo.text}.`;
+      return adjInfo.withDash
+        ? `${pRu} — ${adjInfo.text}.`
+        : `${pRu} ${adjInfo.text}.`;
     }
 
     // 4. A2: Состояние + Причина
     if (template.id === 'a2_state_reason' && slotWords.state_adj) {
       const adjInfo = getAdjRu(slotWords.state_adj);
-      const a = conjugateRuVerb(slotWords.action, isNeg, false);
+      const placeLemma = slotWords.place?.lemma?.toLowerCase() || '';
+      const a = conjugateRuVerb(slotWords.action, isNeg, false, placeLemma);
       const pl = declinePlace(slotWords.place, slotWords.action);
-      return adjInfo.noDash
-        ? `${pRu} ${adjInfo.text}, потому что ${a} ${pl}.`
-        : `${pRu} — ${adjInfo.text}, потому что ${a} ${pl}.`;
+      return adjInfo.withDash
+        ? `${pRu} — ${adjInfo.text}, потому что ${a} ${pl}.`
+        : `${pRu} ${adjInfo.text}, потому что ${a} ${pl}.`;
     }
 
     // 5. B1: Модальный + инфинитив + объект
     if (template.id === 'b1_verb_infinitive_object') {
-      const modal = conjugateRuVerb(slotWords.action_modal, isNeg, true);
+      const modalLemma = slotWords.action_modal?.lemma?.toLowerCase();
       const actionRu = this.cleanRu(slotWords.action?.ru || slotWords.action?.lemma || '');
       const o = declineObject(slotWords.object);
+
+      if (modalLemma === 'need') {
+        const neg = isNeg ? 'не ' : '';
+        return `${dativePerson} ${neg}нужно ${actionRu} ${o}.`.replace(/\s+/g, ' ').trim();
+      }
+
+      const modal = conjugateRuVerb(slotWords.action_modal, isNeg, true);
       return `${pRu} ${modal} ${actionRu} ${o}.`.replace(/\s+/g, ' ').trim();
     }
 
@@ -975,7 +1052,8 @@ export class GrammarEngine {
     const effectiveNeg = freqLemma === 'never' ? true : isNeg;
 
     const hasObject = !!slotWords.object;
-    const a = conjugateRuVerb(slotWords.action, effectiveNeg, hasObject);
+    const placeLemma = slotWords.place?.lemma?.toLowerCase() || '';
+    const a = conjugateRuVerb(slotWords.action, effectiveNeg, hasObject, placeLemma);
     const isNeedVerb = slotWords.action?.lemma?.toLowerCase() === 'need';
     const o = declineObject(slotWords.object, isNeedVerb);
     const pl = declinePlace(slotWords.place, slotWords.action);
