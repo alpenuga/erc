@@ -16,7 +16,7 @@
     "id": "a1_svo_meal_place",
     "cefr": "A1",
     "name": "Человек + Действие + Предмет/Еда + Место",
-    "description": "Классическая схема с прямым дополнением.",
+    "description": "Классическая схема с прямым дополнением и местом.",
     "slots": [
       { "role": "person", "label": "Кто?", "types": ["person"], "required": true },
       { "role": "action", "label": "Действие", "types": ["action"], "required": true },
@@ -24,6 +24,30 @@
       { "role": "place", "label": "Где?", "types": ["place"], "required": true }
     ],
     "structure_ru": "[Подлежащее] + [Сказуемое] + [Дополнение] + [Место]"
+  },
+  {
+    "id": "a1_svo_time",
+    "cefr": "A1",
+    "name": "Человек + Действие + Предмет/Еда + Время",
+    "description": "Действие с прямым дополнением без указания места, с временем.",
+    "slots": [
+      { "role": "person", "label": "Кто?", "types": ["person"], "required": true },
+      { "role": "action", "label": "Действие", "types": ["action"], "required": true },
+      { "role": "object", "label": "Что именно?", "types": ["meal", "object"], "required": true },
+      { "role": "time", "label": "Когда?", "types": ["time"], "required": false }
+    ],
+    "structure_ru": "[Подлежащее] + [Сказуемое] + [Дополнение] + [Обстоятельство времени]"
+  },
+  {
+    "id": "a1_sv_quality",
+    "cefr": "A1",
+    "name": "Человек + Состояние/Качество (be + adjective)",
+    "description": "Описание человека через глагол-связку to be и прилагательное.",
+    "slots": [
+      { "role": "person", "label": "Кто?", "types": ["person"], "required": true },
+      { "role": "state_adj", "label": "Какой / в каком состоянии?", "types": ["state_adj"], "required": true }
+    ],
+    "structure_ru": "[Подлежащее] + is/am/are + [Прилагательное]"
   },
   {
     "id": "a2_state_reason",
