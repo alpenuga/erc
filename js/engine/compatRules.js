@@ -17,39 +17,50 @@ const unionOfSets = (sets) => {
 
 export const TIME_EXCLUDED = setOf(['here', 'there']);
 export const CHAIN_MODALS = setOf(['want', 'need', 'like', 'love', 'prefer', 'plan', 'try', 'hate', 'hope']);
+export const FREQUENCY_ADVERBS = setOf(['always', 'usually', 'often', 'sometimes', 'seldom', 'rarely', 'never']);
 
 // ---------- Семантические классы мест ----------
+
 const WORK_PLACES = setOf([
   'office', 'shop', 'supermarket', 'hospital', 'bank', 'airport', 'station',
   'school', 'university', 'library', 'cafe', 'restaurant', 'hotel', 'gym',
   'home', 'house'
 ]);
-const STUDY_PLACES = setOf(['school', 'university', 'library', 'home', 'room', 'bedroom', 'cafe']);
+const STUDY_PLACES = setOf(['school', 'university', 'library', 'home', 'room', 'cafe']);
 const LIVE_PLACES = setOf(['home', 'house', 'flat', 'city']);
 const SLEEP_PLACES = setOf(['home', 'house', 'hotel', 'room', 'bedroom']);
 const COOK_PLACES = setOf(['home', 'kitchen', 'restaurant', 'cafe', 'hotel']);
 const EAT_PLACES = setOf(['home', 'kitchen', 'cafe', 'restaurant', 'hotel', 'school', 'office', 'park', 'beach']);
 const DRINK_PLACES = setOf(['home', 'kitchen', 'cafe', 'restaurant', 'hotel', 'school', 'office', 'beach']);
 const HAVE_MEAL_PLACES = setOf(['home', 'kitchen', 'cafe', 'restaurant', 'hotel', 'school', 'office', 'park', 'beach']);
-const READ_PLACES = setOf(['home', 'room', 'bedroom', 'library', 'school', 'university', 'office', 'cafe', 'restaurant', 'hotel', 'park', 'beach']);
+const READ_PLACES = setOf(['home', 'room', 'library', 'school', 'university', 'office', 'cafe', 'restaurant', 'hotel', 'park', 'beach']);
 const WRITE_PLACES = setOf(['home', 'room', 'office', 'school', 'university', 'library', 'cafe', 'hotel', 'park']);
 const SPEAK_PLACES = setOf(['home', 'school', 'university', 'office', 'cafe', 'restaurant', 'hotel', 'room', 'park']);
-const LISTEN_PLACES = setOf(['home', 'room', 'bedroom', 'school', 'university', 'cafe', 'restaurant', 'hotel', 'park']);
-const PLAY_PLACES = setOf(['park', 'beach', 'school', 'gym', 'home', 'room', 'bedroom', 'city']);
+const LISTEN_PLACES = setOf(['home', 'room', 'school', 'university', 'cafe', 'restaurant', 'hotel', 'park']);
+const PLAY_PLACES = setOf(['park', 'beach', 'school', 'gym', 'home', 'room', 'city']);
 const WALK_STATIC_PLACES = setOf(['park', 'beach', 'city', 'home', 'school', 'university', 'office', 'shop', 'supermarket', 'station', 'airport', 'hotel', 'cafe', 'restaurant']);
 const RUN_PLACES = setOf(['park', 'beach', 'city', 'school', 'gym', 'home']);
-const SIT_PLACES = setOf(['park', 'beach', 'home', 'room', 'cafe', 'restaurant', 'office', 'school', 'station', 'hotel', 'library', 'kitchen']);
-const STAND_PLACES = setOf(['station', 'shop', 'supermarket', 'office', 'park', 'home', 'room', 'school', 'kitchen', 'cafe', 'restaurant', 'hotel', 'airport', 'bank', 'museum', 'cinema', 'library', 'gym', 'beach']);
-const WAIT_PLACES = setOf(['station', 'airport', 'cafe', 'restaurant', 'shop', 'supermarket', 'office', 'school', 'park', 'home', 'hotel', 'bank', 'hospital']);
+const SIT_PLACES = setOf(['home', 'room', 'kitchen', 'park', 'beach', 'cafe', 'restaurant', 'hotel', 'library', 'museum', 'cinema', 'gym', 'school', 'office']);
+const STAND_PLACES = setOf(['station', 'shop', 'supermarket', 'cafe', 'restaurant', 'park', 'home', 'room', 'kitchen', 'hotel', 'airport', 'museum', 'cinema', 'gym', 'beach']);
+const WAIT_PLACES = setOf(['station', 'airport', 'cafe', 'restaurant', 'shop', 'supermarket', 'office', 'school', 'park', 'home', 'hotel']);
 const STAY_PLACES = setOf(['home', 'house', 'flat', 'hotel', 'room', 'bedroom', 'city', 'school']);
 const HELP_PLACES = setOf(['home', 'school', 'kitchen', 'shop', 'supermarket', 'office', 'hospital', 'restaurant', 'cafe', 'hotel']);
 const TEACH_PLACES = setOf(['school', 'university', 'library', 'home', 'office', 'room', 'cafe']);
 const PAY_PLACES = setOf(['shop', 'supermarket', 'cafe', 'restaurant', 'hotel', 'station', 'airport']);
 const MEET_PLACES = setOf(['cafe', 'restaurant', 'park', 'station', 'airport', 'school', 'office', 'home', 'hotel', 'beach', 'museum', 'cinema', 'city']);
 
-// Направление to
-const GO_DEST = setOf(['home', 'house', 'flat', 'room', 'bedroom', 'kitchen', 'school', 'university', 'office', 'shop', 'supermarket', 'hospital', 'cafe', 'restaurant', 'hotel', 'bank', 'airport', 'station', 'park', 'gym', 'library', 'city', 'market', 'beach', 'museum', 'cinema', 'work']);
-const DRIVE_DEST = setOf(['work', 'school', 'university', 'office', 'shop', 'supermarket', 'hospital', 'cafe', 'restaurant', 'hotel', 'bank', 'airport', 'station', 'city', 'home', 'park', 'beach', 'museum', 'cinema', 'gym', 'library', 'market']);
+// Направление to / from
+const GO_DEST = setOf([
+  'home', 'house', 'flat', 'room', 'bedroom', 'kitchen', 'school', 'university',
+  'office', 'shop', 'supermarket', 'hospital', 'cafe', 'restaurant', 'hotel',
+  'bank', 'airport', 'station', 'park', 'gym', 'library', 'city', 'market',
+  'beach', 'museum', 'cinema', 'work'
+]);
+const DRIVE_DEST = setOf([
+  'work', 'school', 'university', 'office', 'shop', 'supermarket', 'hospital',
+  'cafe', 'restaurant', 'hotel', 'bank', 'airport', 'station', 'city', 'home',
+  'park', 'beach', 'museum', 'cinema', 'gym', 'library', 'market'
+]);
 const TRAVEL_DEST = setOf(['city', 'beach', 'hotel', 'museum', 'cinema']);
 const MOVE_DEST = setOf(['city', 'house', 'flat', 'office']);
 
@@ -86,9 +97,23 @@ const ACTION_PLACE_SETS = {
   travel: TRAVEL_DEST
 };
 
-const ALL_PLACE_ACTIVITY_PLACES = unionOfSets(Object.values(ACTION_PLACE_SETS));
+// Только глаголы, естественно работающие в шаблонах «место + время» без дополнения.
+// eat/drink/listen/watch/buy/make/... убраны: они должны идти в SVO-шаблонах с объектом.
+const PLACE_ONLY_ACTION_KEYS = setOf([
+  'work', 'study', 'live', 'sleep', 'cook',
+  'have breakfast', 'have lunch', 'have dinner',
+  'speak', 'play', 'walk', 'run', 'sit', 'stand', 'wait', 'stay',
+  'help', 'teach', 'pay', 'meet', 'go', 'come', 'move', 'drive', 'travel',
+  'read'
+]);
 
-// Места для SVO + place
+const PLACE_ONLY_ACTION_SETS = {};
+for (const key of PLACE_ONLY_ACTION_KEYS) {
+  if (ACTION_PLACE_SETS[key]) PLACE_ONLY_ACTION_SETS[key] = ACTION_PLACE_SETS[key];
+}
+const ALL_PLACE_ONLY_PLACES = unionOfSets(Object.values(PLACE_ONLY_ACTION_SETS));
+
+// ---------- SVO + место ----------
 const WATCH_PLACES = setOf(['home', 'room', 'bedroom', 'house', 'hotel']);
 const BUY_PLACES = setOf(['shop', 'supermarket', 'market', 'station', 'airport']);
 const MAKE_PLACES = setOf(['home', 'kitchen', 'restaurant', 'cafe', 'hotel']);
@@ -125,7 +150,6 @@ const SVO_PLACE_SETS = {
   keep: KEEP_PLACES,
   drive: DRIVE_DEST
 };
-
 const ALL_SVO_PLACES = unionOfSets(Object.values(SVO_PLACE_SETS));
 
 // ---------- Семантические классы объектов ----------
@@ -176,14 +200,13 @@ const ACTION_OBJECTS = {
 
 const ALL_SVO_OBJECTS = unionOfSets(Array.from(SVO_PLACE_ACTIONS).map(a => ACTION_OBJECTS[a]));
 
-// SVO + time (без места)
 const SVO_TIME_ACTIONS = setOf([
   'eat', 'drink', 'cook', 'read', 'write', 'watch', 'buy', 'make',
   'take', 'get', 'open', 'close', 'wear', 'use', 'find', 'lose', 'drive', 'see'
 ]);
 const ALL_TIME_OBJECTS = unionOfSets(Array.from(SVO_TIME_ACTIONS).map(a => ACTION_OBJECTS[a]));
 
-// ---------- Состояния и причинность A2 / C1 / A1 quality ----------
+// ---------- Состояния и причинность ----------
 const PERSON_STATE_ADJ = setOf(['happy', 'unhappy', 'sad', 'tired', 'hungry', 'thirsty', 'busy']);
 const CONCESSION_ADJ = setOf(['tired', 'busy', 'hungry', 'sad', 'unhappy', 'weak', 'old', 'young', 'slow']);
 const PERSON_QUALITY_ADJ = setOf([
@@ -197,12 +220,21 @@ const A2_CAUSAL_ACTIONS = {
   hungry: setOf(['work', 'study', 'run', 'walk', 'play', 'teach', 'help', 'cook', 'drive', 'go', 'come', 'travel']),
   thirsty: setOf(['run', 'walk', 'play', 'work', 'study', 'teach', 'help', 'cook', 'drive', 'go', 'come', 'travel']),
   busy: setOf(['work', 'study', 'cook', 'teach', 'help', 'drive', 'go', 'come', 'travel', 'move']),
-  happy: setOf(['work', 'study', 'play', 'walk', 'run', 'cook', 'read', 'write', 'speak', 'listen', 'live', 'help', 'teach', 'travel', 'go', 'come']),
-  unhappy: setOf(['work', 'wait', 'sit', 'stay', 'read', 'listen']),
-  sad: setOf(['work', 'wait', 'sit', 'stay', 'read', 'listen'])
+  happy: setOf(['work', 'study', 'play', 'walk', 'run', 'cook', 'read', 'speak', 'live', 'help', 'teach', 'travel', 'go', 'come']),
+  unhappy: setOf(['work', 'wait', 'sit', 'stay', 'read']),
+  sad: setOf(['work', 'wait', 'sit', 'stay', 'read'])
 };
 const A2_ALL_CAUSAL_ACTIONS = unionOfSets(Object.values(A2_CAUSAL_ACTIONS));
-const ALL_A2_PLACES = unionOfSets(Array.from(A2_ALL_CAUSAL_ACTIONS).map(a => ACTION_PLACE_SETS[a]));
+
+const A2_PLACE_SETS = {};
+for (const actSet of Object.values(A2_CAUSAL_ACTIONS)) {
+  for (const a of actSet) {
+    if (PLACE_ONLY_ACTION_KEYS.has(a) && ACTION_PLACE_SETS[a]) {
+      A2_PLACE_SETS[a] = ACTION_PLACE_SETS[a];
+    }
+  }
+}
+const ALL_A2_PLACES = unionOfSets(Object.values(A2_PLACE_SETS));
 
 const CONCESSION_ACTIONS = {
   tired: setOf(['work', 'study', 'run', 'walk', 'play', 'teach', 'help', 'cook', 'drive', 'go', 'come', 'travel', 'move']),
@@ -216,7 +248,16 @@ const CONCESSION_ACTIONS = {
   slow: setOf(['work', 'study', 'walk', 'run', 'play', 'teach', 'help', 'cook', 'drive', 'go', 'come', 'travel'])
 };
 const CONCESSION_ALL_ACTIONS = unionOfSets(Object.values(CONCESSION_ACTIONS));
-const ALL_CONCESSION_PLACES = unionOfSets(Array.from(CONCESSION_ALL_ACTIONS).map(a => ACTION_PLACE_SETS[a]));
+
+const CONCESSION_PLACE_SETS = {};
+for (const actSet of Object.values(CONCESSION_ACTIONS)) {
+  for (const a of actSet) {
+    if (PLACE_ONLY_ACTION_KEYS.has(a) && ACTION_PLACE_SETS[a]) {
+      CONCESSION_PLACE_SETS[a] = ACTION_PLACE_SETS[a];
+    }
+  }
+}
+const ALL_CONCESSION_PLACES = unionOfSets(Object.values(CONCESSION_PLACE_SETS));
 
 // ---------- B1 инфинитив + объект ----------
 const MODAL_ACTIONS = {
@@ -326,10 +367,10 @@ const WORK_PLACE_BY_PERSON = {
 };
 
 const STUDY_PLACE_BY_PERSON = {
-  child: setOf(['school', 'home', 'room', 'bedroom', 'library']),
-  son: setOf(['school', 'home', 'room', 'bedroom', 'library']),
-  daughter: setOf(['school', 'home', 'room', 'bedroom', 'library']),
-  student: setOf(['school', 'university', 'library', 'home', 'room', 'bedroom', 'cafe']),
+  child: setOf(['school', 'home', 'room', 'library']),
+  son: setOf(['school', 'home', 'room', 'library']),
+  daughter: setOf(['school', 'home', 'room', 'library']),
+  student: setOf(['school', 'university', 'library', 'home', 'room', 'cafe']),
   teacher: setOf(['school', 'university', 'library', 'home', 'office', 'room', 'cafe']),
   doctor: setOf(['university', 'library', 'home', 'office', 'school', 'hospital']),
   nurse: setOf(['university', 'library', 'home', 'office', 'school', 'hospital']),
@@ -373,8 +414,7 @@ export function isPersonActionCompatible(person, action) {
   if (DAILY_OBJECT_ACTIONS.has(a)) {
     if (p === 'child') return CHILD_DAILY_OBJECT_ACTIONS.has(a);
     if (a === 'cook' && ['son', 'daughter'].includes(p)) return true;
-    if (a === 'drive' && p === 'son') return true;
-    if (a === 'drive' && p === 'daughter') return true;
+    if (a === 'drive' && ['son', 'daughter'].includes(p)) return true;
     return true;
   }
 
@@ -427,6 +467,16 @@ export function isPersonActionPlaceCompatible(person, action, place) {
     const allowed = TEACH_PLACE_BY_PERSON[p] || TEACH_PLACES;
     return allowed.has(pl);
   }
+
+  // Профессии не должны «готовить» в кафе/ресторане/отеле как повара
+  if (a === 'cook' && ['cafe', 'restaurant', 'hotel'].includes(pl)) {
+    const disallowedCooks = [
+      'teacher', 'doctor', 'nurse', 'driver', 'cashier', 'engineer',
+      'scientist', 'artist', 'musician', 'student', 'child', 'son', 'daughter', 'waiter'
+    ];
+    if (disallowedCooks.includes(p)) return false;
+  }
+
   if (p === 'child' && a.startsWith('have ')) {
     return setOf(['home', 'kitchen', 'school', 'park', 'beach', 'cafe', 'restaurant', 'hotel']).has(pl);
   }
@@ -453,7 +503,15 @@ export function filterWordsForSlotCompat(template, role, words, currentSlots = {
   const curPerson = cur.person;
 
   if (role === 'time') {
-    return list.filter(w => !TIME_EXCLUDED.has(lemmaOf(w)));
+    let filtered = list.filter(w => !TIME_EXCLUDED.has(lemmaOf(w)));
+    if (tid === 'a1_svpt_basic' && curAction && lemmaOf(curAction) === 'live') {
+      // live — постоянное состояние: только частотные наречия или now
+      filtered = filtered.filter(w => {
+        const l = lemmaOf(w);
+        return FREQUENCY_ADVERBS.has(l) || l === 'now';
+      });
+    }
+    return filtered;
   }
 
   if (role === 'person') {
@@ -503,8 +561,10 @@ export function filterWordsForSlotCompat(template, role, words, currentSlots = {
       if (CHAIN_MODALS.has(l)) return false;
 
       if (tid === 'a1_svpt_basic') {
-        if (!ACTION_PLACE_SETS[l]) return false;
-        if (curPlace && !ACTION_PLACE_SETS[l].has(lemmaOf(curPlace))) return false;
+        if (!PLACE_ONLY_ACTION_KEYS.has(l)) return false;
+        const set = PLACE_ONLY_ACTION_SETS[l];
+        if (!set) return false;
+        if (curPlace && !set.has(lemmaOf(curPlace))) return false;
         if (curPerson && !isPersonActionCompatible(curPerson, w)) return false;
         if (curPerson && curPlace && !isPersonActionPlaceCompatible(curPerson, w, curPlace)) return false;
         return true;
@@ -524,27 +584,31 @@ export function filterWordsForSlotCompat(template, role, words, currentSlots = {
         return true;
       }
       if (tid === 'a2_state_reason') {
+        if (!PLACE_ONLY_ACTION_KEYS.has(l)) return false;
         if (!curState) {
           if (!A2_ALL_CAUSAL_ACTIONS.has(l)) return false;
         } else {
           const set = A2_CAUSAL_ACTIONS[lemmaOf(curState)];
           if (!set || !set.has(l)) return false;
         }
-        if (!ACTION_PLACE_SETS[l]) return false;
-        if (curPlace && !ACTION_PLACE_SETS[l].has(lemmaOf(curPlace))) return false;
+        const placeSet = ACTION_PLACE_SETS[l];
+        if (!placeSet) return false;
+        if (curPlace && !placeSet.has(lemmaOf(curPlace))) return false;
         if (curPerson && !isPersonActionCompatible(curPerson, w)) return false;
         if (curPerson && curPlace && !isPersonActionPlaceCompatible(curPerson, w, curPlace)) return false;
         return true;
       }
       if (tid === 'c1_c2_concession_despite') {
+        if (!PLACE_ONLY_ACTION_KEYS.has(l)) return false;
         if (!curState) {
           if (!CONCESSION_ALL_ACTIONS.has(l)) return false;
         } else {
           const set = CONCESSION_ACTIONS[lemmaOf(curState)];
           if (!set || !set.has(l)) return false;
         }
-        if (!ACTION_PLACE_SETS[l]) return false;
-        if (curPlace && !ACTION_PLACE_SETS[l].has(lemmaOf(curPlace))) return false;
+        const placeSet = ACTION_PLACE_SETS[l];
+        if (!placeSet) return false;
+        if (curPlace && !placeSet.has(lemmaOf(curPlace))) return false;
         if (curPerson && !isPersonActionCompatible(curPerson, w)) return false;
         if (curPerson && curPlace && !isPersonActionPlaceCompatible(curPerson, w, curPlace)) return false;
         return true;
@@ -577,9 +641,9 @@ export function filterWordsForSlotCompat(template, role, words, currentSlots = {
       const pl = lemmaOf(w);
       if (tid === 'a1_svpt_basic') {
         if (curAction) {
-          const set = ACTION_PLACE_SETS[lemmaOf(curAction)];
+          const set = PLACE_ONLY_ACTION_SETS[lemmaOf(curAction)];
           if (!set || !set.has(pl)) return false;
-        } else if (!ALL_PLACE_ACTIVITY_PLACES.has(pl)) {
+        } else if (!ALL_PLACE_ONLY_PLACES.has(pl)) {
           return false;
         }
         if (curPerson && curAction && !isPersonActionPlaceCompatible(curPerson, curAction, w)) return false;
@@ -597,7 +661,7 @@ export function filterWordsForSlotCompat(template, role, words, currentSlots = {
       }
       if (tid === 'a2_state_reason') {
         if (curAction) {
-          const set = ACTION_PLACE_SETS[lemmaOf(curAction)];
+          const set = A2_PLACE_SETS[lemmaOf(curAction)] || ACTION_PLACE_SETS[lemmaOf(curAction)];
           if (!set || !set.has(pl)) return false;
         } else if (!ALL_A2_PLACES.has(pl)) {
           return false;
@@ -617,7 +681,7 @@ export function filterWordsForSlotCompat(template, role, words, currentSlots = {
       }
       if (tid === 'c1_c2_concession_despite') {
         if (curAction) {
-          const set = ACTION_PLACE_SETS[lemmaOf(curAction)];
+          const set = CONCESSION_PLACE_SETS[lemmaOf(curAction)] || ACTION_PLACE_SETS[lemmaOf(curAction)];
           if (!set || !set.has(pl)) return false;
         } else if (!ALL_CONCESSION_PLACES.has(pl)) {
           return false;
@@ -693,7 +757,9 @@ export function buildRandomFrame(template, pools, rnd = Math.random) {
   if (tid === 'a1_svpt_basic') {
     const combos = [];
     for (const action of pool.action || []) {
-      const set = ACTION_PLACE_SETS[lemmaOf(action)];
+      const l = lemmaOf(action);
+      if (!PLACE_ONLY_ACTION_KEYS.has(l)) continue;
+      const set = PLACE_ONLY_ACTION_SETS[l];
       if (!set) continue;
       const places = (pool.place || []).filter(p => set.has(lemmaOf(p)));
       if (places.length) combos.push({ action, places });
@@ -710,7 +776,9 @@ export function buildRandomFrame(template, pools, rnd = Math.random) {
       result.place = place;
     }
     const times = (pool.time || []).filter(t => !TIME_EXCLUDED.has(lemmaOf(t)));
-    if (times.length) result.time = pickRandom(times, rnd);
+    if (times.length && lemmaOf(result.action) !== 'live') {
+      result.time = pickRandom(times, rnd);
+    }
   }
 
   else if (tid === 'a1_svo_meal_place') {
@@ -776,9 +844,15 @@ export function buildRandomFrame(template, pools, rnd = Math.random) {
     for (const state of pool.state_adj || []) {
       const sl = lemmaOf(state);
       if (!PERSON_STATE_ADJ.has(sl)) continue;
-      const actions = (pool.action || []).filter(a => A2_CAUSAL_ACTIONS[sl]?.has(lemmaOf(a)));
+      const actions = (pool.action || []).filter(a =>
+        PLACE_ONLY_ACTION_KEYS.has(lemmaOf(a)) &&
+        A2_CAUSAL_ACTIONS[sl]?.has(lemmaOf(a))
+      );
       for (const action of actions) {
-        const places = (pool.place || []).filter(p => ACTION_PLACE_SETS[lemmaOf(action)]?.has(lemmaOf(p)));
+        const al = lemmaOf(action);
+        const set = PLACE_ONLY_ACTION_SETS[al];
+        if (!set) continue;
+        const places = (pool.place || []).filter(p => set.has(lemmaOf(p)));
         for (const place of places) {
           const persons = (pool.person || []).filter(p =>
             isPersonActionCompatible(p, action) &&
@@ -803,9 +877,15 @@ export function buildRandomFrame(template, pools, rnd = Math.random) {
     for (const state of pool.state_adj || []) {
       const sl = lemmaOf(state);
       if (!CONCESSION_ADJ.has(sl)) continue;
-      const actions = (pool.action || []).filter(a => CONCESSION_ACTIONS[sl]?.has(lemmaOf(a)));
+      const actions = (pool.action || []).filter(a =>
+        PLACE_ONLY_ACTION_KEYS.has(lemmaOf(a)) &&
+        CONCESSION_ACTIONS[sl]?.has(lemmaOf(a))
+      );
       for (const action of actions) {
-        const places = (pool.place || []).filter(p => ACTION_PLACE_SETS[lemmaOf(action)]?.has(lemmaOf(p)));
+        const al = lemmaOf(action);
+        const set = PLACE_ONLY_ACTION_SETS[al];
+        if (!set) continue;
+        const places = (pool.place || []).filter(p => set.has(lemmaOf(p)));
         for (const place of places) {
           const persons = (pool.person || []).filter(p =>
             isPersonActionCompatible(p, action) &&
