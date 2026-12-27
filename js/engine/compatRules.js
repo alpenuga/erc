@@ -619,20 +619,25 @@ export function filterWordsForSlotCompat(template, role, words, currentSlots = {
       });
     }
     if (tid === 'c1_c2_concession_despite') {
-      return list.filter(w => {
-        const l = lemmaOf(w);
-        if (!CONCESSION_ADJ.has(l)) return false;
-        if (curPerson && !isPersonStateCompatible(curPerson, w)) return false;
-        if (curAction && CONCESSION_ACTIONS[l] && !CONCESSION_ACTIONS[l].has(lemmaOf(curAction))) return false;
-        return true;
-      });
-    }
+  return list.filter(w => {
+    const l = lemmaOf(w);
+    const hardOk = CONCESSION_ADJ.has(l);
+    const dynamicOk = hasSlot(w, 'state_adj') || hasSlot(w, 'abstract_object');
+    if (!hardOk && !dynamicOk) return false;
+    if (curPerson && !isPersonStateCompatible(curPerson, w)) return false;
+    if (curAction && hardOk && CONCESSION_ACTIONS[l] && !CONCESSION_ACTIONS[l].has(lemmaOf(curAction))) return false;
+    return true;
+  });
+}
     return list;
   }
 
   if (role === 'action_modal') {
-    return list.filter(w => CHAIN_MODALS.has(lemmaOf(w)));
-  }
+  return list.filter(w =>
+    CHAIN_MODALS.has(lemmaOf(w)) ||
+    (hasSlot(w, 'action_chain') && w?.verb_meta?.takes_infinitive === true)
+  );
+}
 
   if (role === 'action') {
     return list.filter(w => {
@@ -696,7 +701,8 @@ export function filterWordsForSlotCompat(template, role, words, currentSlots = {
       }
       if (tid === 'b1_verb_infinitive_object') {
   const objSet = ACTION_OBJECTS[l];
-  const dynamicOk = isDynamicAction(w) && !CHAIN_MODALS.has(l);
+  const isModalLike = hasSlot(w, 'action_chain') && w?.verb_meta?.takes_infinitive === true;
+  const dynamicOk = isDynamicAction(w) && !CHAIN_MODALS.has(l) && !isModalLike;
   if (!objSet && !dynamicOk) return false;
 
   if (curModal) {
@@ -1055,12 +1061,13 @@ if (times.length) result.time = pickRandom(times, rnd);
     if (!modalHardOk && !modalDynamicOk) continue;
 
     const actions = (pool.action || []).filter(a => {
-      const al = lemmaOf(a);
-      if (ACTION_OBJECTS[al]) {
-        return modalHardOk && MODAL_ACTIONS[ml].has(al);
-      }
-      return isDynamicAction(a) && actionIsTransitive(a);
-    });
+  const al = lemmaOf(a);
+  if (ACTION_OBJECTS[al]) {
+    return modalHardOk && MODAL_ACTIONS[ml].has(al);
+  }
+  if (hasSlot(a, 'action_chain') && a?.verb_meta?.takes_infinitive === true) return false;
+  return isDynamicAction(a) && actionIsTransitive(a);
+});
 
     for (const action of actions) {
       const al = lemmaOf(action);
