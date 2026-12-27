@@ -594,15 +594,15 @@ export function filterWordsForSlotCompat(template, role, words, currentSlots = {
 }
 
   if (role === 'person') {
-    return list.filter(w => {
-      if (curAction && !isPersonActionCompatible(w, curAction)) return false;
-      if (curAction && curPlace && !isPersonActionPlaceCompatible(w, curAction, curPlace)) return false;
-      if (curState && (tid === 'a1_sv_quality' || tid === 'a2_state_reason' || tid === 'c1_c2_concession_despite')) {
-        if (!isPersonStateCompatible(w, curState)) return false;
-      }
-      return true;
-    });
-  }
+  return list.filter(w => {
+    if (curAction && !isPersonActionCompatible(w, curAction) && !isDynamicAction(curAction)) return false;
+    if (curAction && curPlace && !isPersonActionPlaceCompatible(w, curAction, curPlace)) return false;
+    if (curState && (tid === 'a1_sv_quality' || tid === 'a2_state_reason' || tid === 'c1_c2_concession_despite')) {
+      if (!isPersonStateCompatible(w, curState)) return false;
+    }
+    return true;
+  });
+}
 
   if (role === 'state_adj') {
     if (tid === 'a1_sv_quality') {
