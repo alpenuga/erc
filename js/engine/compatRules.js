@@ -67,7 +67,6 @@ export function isTimeCompatibleWithAction(action, time, template = null) {
     return allowed.has(t);
   }
 
-  // get/see/open/close/buy не звучат с night
   if (['get', 'see', 'open', 'close', 'buy'].includes(a) && t === 'night') return false;
 
   return true;
@@ -103,7 +102,6 @@ const TEACH_PLACES = setOf(['school', 'university', 'library', 'home', 'office']
 const PAY_PLACES = setOf(['shop', 'supermarket', 'cafe', 'restaurant', 'hotel', 'station', 'airport']);
 const MEET_PLACES = setOf(['cafe', 'restaurant', 'park', 'station', 'airport', 'school', 'office', 'home', 'hotel', 'beach', 'museum', 'cinema', 'city']);
 
-// Направление to / from
 const GO_DEST = setOf([
   'home', 'flat', 'school', 'university',
   'office', 'shop', 'supermarket', 'hospital', 'cafe', 'restaurant', 'hotel',
@@ -117,7 +115,6 @@ const DRIVE_DEST = setOf([
 ]);
 const TRAVEL_DEST = setOf(['city', 'beach', 'hotel', 'museum', 'cinema']);
 const MOVE_DEST = setOf(['city', 'house', 'flat', 'office']);
-
 const COME_DEST = setOf([
   'home', 'flat', 'school', 'university',
   'office', 'shop', 'supermarket', 'cafe', 'restaurant', 'hotel',
@@ -157,8 +154,6 @@ const ACTION_PLACE_SETS = {
   travel: TRAVEL_DEST
 };
 
-// Только глаголы, естественно работающие в шаблонах «место + время» без дополнения.
-// eat/drink/listen/watch/buy/make/... убраны: они должны идти в SVO-шаблонах с объектом.
 const PLACE_ONLY_ACTION_KEYS = setOf([
   'work', 'study', 'live', 'sleep', 'cook',
   'have breakfast', 'have lunch', 'have dinner',
@@ -491,6 +486,45 @@ function isModalLikeWord(w) {
   return hasSlot(w, 'action_chain') && w?.verb_meta?.takes_infinitive === true;
 }
 
+// Явная карта «глагол → допустимые объекты» для B1/B2 абстрактных действий
+const DYNAMIC_ACTION_OBJECTS = {
+  brainstorm: setOf(['project', 'plan', 'problem', 'solution', 'strategy', 'idea', 'decision', 'proposal', 'improvement']),
+  achieve: setOf(['goal', 'success', 'result', 'progress', 'ambition']),
+  solve: setOf(['problem', 'issue', 'crisis', 'conflict', 'solution', 'task']),
+  develop: setOf(['project', 'plan', 'strategy', 'system', 'product', 'technology', 'idea']),
+  improve: setOf(['quality', 'condition', 'situation', 'result', 'project', 'plan', 'skill', 'service', 'process']),
+  analyze: setOf(['data', 'research', 'result', 'problem', 'situation', 'report', 'information']),
+  predict: setOf(['result', 'trend', 'outcome', 'future', 'situation']),
+  reduce: setOf(['risk', 'cost', 'waste', 'damage', 'harm', 'amount', 'problem']),
+  provide: setOf(['support', 'information', 'service', 'help', 'resource', 'opportunity']),
+  reveal: setOf(['truth', 'secret', 'fact', 'evidence', 'information', 'result']),
+  threaten: setOf(['safety', 'security', 'health', 'environment', 'community']),
+  transform: setOf(['system', 'economy', 'society', 'community', 'project']),
+  unite: setOf(['community', 'people', 'group', 'nation', 'team']),
+  weigh: setOf(['evidence', 'argument', 'option', 'proposal', 'factor']),
+  advocate: setOf(['education', 'reform', 'policy', 'change', 'idea', 'solution']),
+  undertake: setOf(['project', 'research', 'analysis', 'task', 'work']),
+  refuse: setOf(['offer', 'request', 'proposal', 'plan', 'idea']),
+  reject: setOf(['offer', 'request', 'proposal', 'plan', 'idea'])
+};
+
+function isDynamicObjectForAction(action, object) {
+  if (!object) return true;
+  const al = lemmaOf(action);
+  const ol = lemmaOf(object);
+
+  const explicit = DYNAMIC_ACTION_OBJECTS[al];
+  if (explicit) return explicit.has(ol);
+
+  const hasObj = hasSlot(object, 'object');
+  const hasAbstract = hasSlot(object, 'abstract_object');
+  const hasMeal = hasSlot(object, 'meal');
+
+  if (!hasObj && !hasAbstract) return false;
+  if (hasMeal && !hasObj && !hasAbstract) return false;
+  return hasObj || hasAbstract;
+}
+
 export function isPersonActionCompatible(person, action) {
   const p = lemmaOf(person);
   const a = lemmaOf(action);
@@ -555,7 +589,6 @@ export function isPersonActionPlaceCompatible(person, action, place) {
     return allowed.has(pl);
   }
 
-  // Профессии не должны «готовить» в кафе/ресторане/отеле как повара
   if (a === 'cook' && ['cafe', 'restaurant', 'hotel'].includes(pl)) {
     const disallowedCooks = [
       'teacher', 'doctor', 'nurse', 'driver', 'cashier', 'engineer',
@@ -563,7 +596,6 @@ export function isPersonActionPlaceCompatible(person, action, place) {
     ];
     if (disallowedCooks.includes(p)) return false;
   }
-  // В школе играют только дети/ученики
   if (a === 'play' && pl === 'school') {
     return ['child', 'son', 'daughter', 'student'].includes(p);
   }
@@ -728,7 +760,7 @@ export function filterWordsForSlotCompat(template, role, words, currentSlots = {
         }
         if (curObject) {
           if (objSet && !objSet.has(lemmaOf(curObject))) return false;
-          if (!objSet && !isDynamicObject(curObject)) return false;
+          if (!objSet && !isDynamicObjectForAction(w, curObject)) return false;
           if (!actionIsTransitive(w)) return false;
         }
         if (curPerson && !isPersonActionCompatible(curPerson, w) && !dynamicOk) return false;
@@ -742,7 +774,7 @@ export function filterWordsForSlotCompat(template, role, words, currentSlots = {
 
         if (curObject) {
           if (baseOk && !PASSIVE_ACTION_OBJECTS[l].has(lemmaOf(curObject))) return false;
-          if (!baseOk && !isDynamicObject(curObject)) return false;
+          if (!baseOk && !isDynamicObjectForAction(w, curObject)) return false;
         }
         if (curPlace) {
           if (baseOk && !PASSIVE_PLACE_SETS[l]?.has(lemmaOf(curPlace))) return false;
@@ -856,8 +888,11 @@ export function filterWordsForSlotCompat(template, role, words, currentSlots = {
         if (curAction) {
           const al = lemmaOf(curAction);
           const set = ACTION_OBJECTS[al];
-          if (set && !set.has(ol)) return false;
-          if (!set && !isDynamicObject(w)) return false;
+          if (set) {
+            if (!set.has(ol)) return false;
+          } else {
+            if (!isDynamicObjectForAction(curAction, w)) return false;
+          }
           return true;
         }
         if (curModal) {
@@ -872,8 +907,11 @@ export function filterWordsForSlotCompat(template, role, words, currentSlots = {
       if (tid === 'b2_passive_voice') {
         if (curAction) {
           const set = PASSIVE_ACTION_OBJECTS[lemmaOf(curAction)];
-          if (set && !set.has(ol)) return false;
-          if (!set && !isDynamicObject(w)) return false;
+          if (set) {
+            if (!set.has(ol)) return false;
+          } else {
+            if (!isDynamicObjectForAction(curAction, w)) return false;
+          }
         } else if (!ALL_PASSIVE_OBJECTS.has(ol) && !isDynamicObject(w)) {
           return false;
         }
@@ -1102,7 +1140,7 @@ export function buildRandomFrame(template, pools, rnd = Math.random) {
         const objSet = ACTION_OBJECTS[al];
         const objects = (pool.object || []).filter(o => {
           if (objSet) return objSet.has(lemmaOf(o));
-          return isDynamicObject(o);
+          return isDynamicObjectForAction(action, o);
         });
 
         for (const object of objects) {
@@ -1136,7 +1174,7 @@ export function buildRandomFrame(template, pools, rnd = Math.random) {
 
       const objects = (pool.object || []).filter(o => {
         if (baseOk) return PASSIVE_ACTION_OBJECTS[al].has(lemmaOf(o));
-        return isDynamicObject(o);
+        return isDynamicObjectForAction(action, o);
       });
 
       const places = (pool.place || []).filter(p => {
@@ -1163,7 +1201,6 @@ export function buildRandomFrame(template, pools, rnd = Math.random) {
     }
   }
 
-  // Fallback: добираем обязательные слоты, если что-то не выбралось
   for (const slot of template?.slots || []) {
     if (result[slot.role]) continue;
     let options = filterWordsForSlotCompat(template, slot.role, pool[slot.role] || [], result);
