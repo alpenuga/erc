@@ -684,21 +684,32 @@ export function filterWordsForSlotCompat(template, role, words, currentSlots = {
         if (curPerson && curPlace && !isPersonActionPlaceCompatible(curPerson, w, curPlace)) return false;
         return true;
       }
-      if (tid === 'c1_c2_concession_despite') {
-        if (!PLACE_ONLY_ACTION_KEYS.has(l)) return false;
-        if (!curState) {
-          if (!CONCESSION_ALL_ACTIONS.has(l)) return false;
-        } else {
-          const set = CONCESSION_ACTIONS[lemmaOf(curState)];
-          if (!set || !set.has(l)) return false;
-        }
-        const placeSet = ACTION_PLACE_SETS[l];
-        if (!placeSet) return false;
-        if (curPlace && !placeSet.has(lemmaOf(curPlace))) return false;
-        if (curPerson && !isPersonActionCompatible(curPerson, w)) return false;
-        if (curPerson && curPlace && !isPersonActionPlaceCompatible(curPerson, w, curPlace)) return false;
-        return true;
-      }
+     if (tid === 'c1_c2_concession_despite') {
+  const hardOk = PLACE_ONLY_ACTION_KEYS.has(l);
+  const dynamicOk = isDynamicAction(w) && !actionIsTransitive(w) && actionCanTakePlace(w);
+  if (!hardOk && !dynamicOk) return false;
+
+  if (hardOk) {
+    if (!curState) {
+      if (!CONCESSION_ALL_ACTIONS.has(l)) return false;
+    } else {
+      const set = CONCESSION_ACTIONS[lemmaOf(curState)];
+      if (set && !set.has(l)) return false;
+    }
+  }
+
+  if (hardOk) {
+    const placeSet = ACTION_PLACE_SETS[l];
+    if (!placeSet) return false;
+    if (curPlace && !placeSet.has(lemmaOf(curPlace))) return false;
+  } else {
+    if (curPlace && !isDynamicPlace(curPlace)) return false;
+  }
+
+  if (curPerson && hardOk && !isPersonActionCompatible(curPerson, w)) return false;
+  if (curPerson && curPlace && hardOk && !isPersonActionPlaceCompatible(curPerson, w, curPlace)) return false;
+  return true;
+}
       if (tid === 'b1_verb_infinitive_object') {
   const objSet = ACTION_OBJECTS[l];
   const isModalLike = hasSlot(w, 'action_chain') && w?.verb_meta?.takes_infinitive === true;
