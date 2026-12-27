@@ -84,7 +84,7 @@ const COOK_PLACES = setOf(['home', 'kitchen', 'restaurant', 'cafe', 'hotel']);
 const EAT_PLACES = setOf(['home', 'kitchen', 'cafe', 'restaurant', 'hotel', 'school', 'office', 'park', 'beach']);
 const DRINK_PLACES = setOf(['home', 'kitchen', 'cafe', 'restaurant', 'hotel', 'school', 'office', 'beach']);
 const HAVE_MEAL_PLACES = setOf(['home', 'kitchen', 'cafe', 'restaurant', 'hotel', 'school', 'office', 'park', 'beach']);
-const READ_PLACES = setOf(['home', 'room', 'library', 'school', 'university', 'office', 'cafe', 'restaurant', 'hotel', 'park', 'beach']);
+const READ_PLACES = setOf(['home', 'room', 'library', 'school', 'university', 'office', 'cafe', 'hotel', 'park', 'beach']);
 const WRITE_PLACES = setOf(['home', 'room', 'office', 'school', 'university', 'library', 'cafe', 'hotel', 'park']);
 const SPEAK_PLACES = setOf(['home', 'school', 'university', 'office', 'cafe', 'restaurant', 'hotel', 'room', 'park']);
 const LISTEN_PLACES = setOf(['home', 'room', 'school', 'university', 'cafe', 'restaurant', 'hotel', 'park']);
@@ -96,7 +96,7 @@ const STAND_PLACES = setOf(['station', 'cafe', 'restaurant', 'park', 'home', 'ro
 const WAIT_PLACES = setOf(['station', 'airport', 'cafe', 'restaurant', 'shop', 'supermarket', 'office', 'school', 'park', 'home', 'hotel']);
 const STAY_PLACES = setOf(['home', 'flat', 'hotel', 'room', 'bedroom', 'city', 'school']);
 const HELP_PLACES = setOf(['home', 'school', 'kitchen', 'shop', 'supermarket', 'office', 'hospital', 'restaurant', 'cafe', 'hotel']);
-const TEACH_PLACES = setOf(['school', 'university', 'library', 'home', 'office', 'room', 'cafe']);
+const TEACH_PLACES = setOf(['school', 'university', 'library', 'home', 'office']);
 const PAY_PLACES = setOf(['shop', 'supermarket', 'cafe', 'restaurant', 'hotel', 'station', 'airport']);
 const MEET_PLACES = setOf(['cafe', 'restaurant', 'park', 'station', 'airport', 'school', 'office', 'home', 'hotel', 'beach', 'museum', 'cinema', 'city']);
 
@@ -109,7 +109,7 @@ const GO_DEST = setOf([
 ]);
 const DRIVE_DEST = setOf([
   'work', 'school', 'university', 'office', 'shop', 'supermarket', 'hospital',
-  'cafe', 'restaurant', 'hotel', 'bank', 'airport', 'station', 'city', 'home',
+  'cafe', 'restaurant', 'hotel', 'airport', 'station', 'city', 'home',
   'park', 'beach', 'museum', 'cinema', 'gym', 'library', 'market'
 ]);
 const TRAVEL_DEST = setOf(['city', 'beach', 'hotel', 'museum', 'cinema']);
@@ -184,7 +184,7 @@ const TAKE_PLACES = setOf(['home', 'room', 'school', 'university', 'office', 'li
 
 const SVO_PLACE_ACTIONS = setOf([
   'eat', 'drink', 'cook', 'read', 'write', 'watch', 'buy', 'make',
-  'take', 'open', 'close', 'wear', 'use', 'carry', 'find', 'lose', 'keep', 'drive'
+  'open', 'close', 'wear', 'use', 'carry', 'find', 'lose', 'keep', 'drive'
 ]);
 
 const SVO_PLACE_SETS = {
@@ -196,7 +196,6 @@ const SVO_PLACE_SETS = {
   watch: WATCH_PLACES,
   buy: BUY_PLACES,
   make: MAKE_PLACES,
-  take: TAKE_PLACES,
   open: OPEN_CLOSE_PLACES,
   close: OPEN_CLOSE_PLACES,
   wear: WEAR_PLACES,
@@ -259,7 +258,7 @@ const ALL_SVO_OBJECTS = unionOfSets(Array.from(SVO_PLACE_ACTIONS).map(a => ACTIO
 
 const SVO_TIME_ACTIONS = setOf([
   'eat', 'drink', 'cook', 'read', 'write', 'watch', 'buy', 'make',
-  'take', 'get', 'open', 'close', 'wear', 'use', 'find', 'lose', 'drive', 'see'
+  'get', 'open', 'close', 'wear', 'use', 'find', 'lose', 'drive', 'see'
 ]);
 const ALL_TIME_OBJECTS = unionOfSets(Array.from(SVO_TIME_ACTIONS).map(a => ACTION_OBJECTS[a]));
 
@@ -433,21 +432,19 @@ const STUDY_PLACE_BY_PERSON = {
 
 const TEACH_PLACE_BY_PERSON = {
   teacher: TEACH_PLACES,
-  scientist: setOf(['school', 'university', 'library', 'home', 'office', 'cafe']),
-  engineer: setOf(['school', 'university', 'library', 'home', 'office', 'cafe']),
-  manager: setOf(['school', 'university', 'library', 'home', 'office', 'cafe']),
-  doctor: setOf(['university', 'school', 'hospital', 'home', 'office']),
-  nurse: setOf(['university', 'school', 'hospital', 'home', 'office']),
+  scientist: setOf(['university', 'library', 'home', 'office']),
   mother: TEACH_PLACES,
   father: TEACH_PLACES,
   parent: TEACH_PLACES,
+  sister: TEACH_PLACES,
+  brother: TEACH_PLACES,
   friend: TEACH_PLACES,
   neighbor: TEACH_PLACES
 };
 
 const TEACH_ALLOWED_PERSONS = setOf([
-  'teacher', 'scientist', 'engineer', 'manager', 'doctor', 'nurse',
-  'mother', 'father', 'parent', 'friend', 'neighbor',
+  'teacher', 'scientist',
+  'mother', 'father', 'parent', 'sister', 'brother', 'friend', 'neighbor',
   'i', 'you', 'he', 'she', 'it', 'we', 'they'
 ]);
 
