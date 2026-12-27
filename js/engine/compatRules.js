@@ -715,12 +715,20 @@ export function filterWordsForSlotCompat(template, role, words, currentSlots = {
   return true;
 }
       if (tid === 'b2_passive_voice') {
-        if (!PASSIVE_ACTION_OBJECTS[l]) return false;
-        if (curObject && !PASSIVE_ACTION_OBJECTS[l].has(lemmaOf(curObject))) return false;
-        if (curPlace && !PASSIVE_PLACE_SETS[l]?.has(lemmaOf(curPlace))) return false;
-        if (curPerson && !isPersonActionCompatible(curPerson, w)) return false;
-        return true;
-      }
+  const baseOk = !!PASSIVE_ACTION_OBJECTS[l];
+  const dynamicOk = isDynamicAction(w) && actionIsTransitive(w) && hasV3(w);
+  if (!baseOk && !dynamicOk) return false;
+
+  if (curObject) {
+    if (baseOk && !PASSIVE_ACTION_OBJECTS[l].has(lemmaOf(curObject))) return false;
+    if (!baseOk && !isDynamicObject(curObject)) return false;
+  }
+  if (curPlace && baseOk && !PASSIVE_PLACE_SETS[l]?.has(lemmaOf(curPlace))) {
+    if (!actionCanTakePlace(w)) return false;
+  }
+  if (curPerson && !isPersonActionCompatible(curPerson, w) && !dynamicOk) return false;
+  return true;
+}
       return true;
     });
   }
@@ -778,8 +786,9 @@ export function filterWordsForSlotCompat(template, role, words, currentSlots = {
   }
   if (curAction) {
     const set = PASSIVE_PLACE_SETS[lemmaOf(curAction)];
-    if (!set || !set.has(pl)) return false;
-  } else if (!ALL_PASSIVE_PLACES.has(pl)) {
+    if (set && !set.has(pl)) return false;
+    if (!set && !isDynamicPlace(w)) return false;
+  } else if (!ALL_PASSIVE_PLACES.has(pl) && !isDynamicPlace(w)) {
     return false;
   }
   if (curPerson && curAction && !isPersonActionPlaceCompatible(curPerson, curAction, w)) return false;
@@ -838,14 +847,15 @@ export function filterWordsForSlotCompat(template, role, words, currentSlots = {
   return true;
 }
       if (tid === 'b2_passive_voice') {
-        if (curAction) {
-          const set = PASSIVE_ACTION_OBJECTS[lemmaOf(curAction)];
-          if (!set || !set.has(ol)) return false;
-        } else if (!ALL_PASSIVE_OBJECTS.has(ol)) {
-          return false;
-        }
-        return true;
-      }
+  if (curAction) {
+    const set = PASSIVE_ACTION_OBJECTS[lemmaOf(curAction)];
+    if (set && !set.has(ol)) return false;
+    if (!set && !isDynamicObject(w)) return false;
+  } else if (!ALL_PASSIVE_OBJECTS.has(ol) && !isDynamicObject(w)) {
+    return false;
+  }
+  return true;
+}
       return true;
     });
   }
@@ -1036,29 +1046,44 @@ if (times.length) result.time = pickRandom(times, rnd);
   }
 
   else if (tid === 'b1_verb_infinitive_object') {
-    const combos = [];
-    for (const modal of pool.action_modal || []) {
-      const ml = lemmaOf(modal);
-      if (!MODAL_ACTIONS[ml]) continue;
-      const actions = (pool.action || []).filter(a =>
-        MODAL_ACTIONS[ml].has(lemmaOf(a)) && ACTION_OBJECTS[lemmaOf(a)]
-      );
-      for (const action of actions) {
-        const objects = (pool.object || []).filter(o => ACTION_OBJECTS[lemmaOf(action)]?.has(lemmaOf(o)));
-        for (const object of objects) {
-          const persons = (pool.person || []).filter(p => isPersonActionCompatible(p, action));
-          if (persons.length) combos.push({ modal, action, object, persons });
+  const combos = [];
+  for (const modal of pool.action_modal || []) {
+    const ml = lemmaOf(modal);
+    if (!MODAL_ACTIONS[ml]) continue;
+
+    const actions = (pool.action || []).filter(a => {
+      const al = lemmaOf(a);
+      if (!MODAL_ACTIONS[ml].has(al)) return false;
+      return !!ACTION_OBJECTS[al] || (isDynamicAction(a) && actionIsTransitive(a));
+    });
+
+    for (const action of actions) {
+      const al = lemmaOf(action);
+      const objSet = ACTION_OBJECTS[al];
+      const objects = (pool.object || []).filter(o => {
+        if (objSet) return objSet.has(lemmaOf(o));
+        return isDynamicObject(o);
+      });
+
+      for (const object of objects) {
+        let persons = (pool.person || []).filter(p => isPersonActionCompatible(p, action));
+        if (!persons.length && !objSet && isDynamicAction(action)) {
+          persons = (pool.person || []).filter(p =>
+            ['i', 'you', 'he', 'she', 'it', 'we', 'they', 'teacher', 'student', 'manager', 'engineer', 'scientist'].includes(lemmaOf(p))
+          );
         }
+        if (persons.length) combos.push({ modal, action, object, persons });
       }
     }
-    const combo = pickRandom(combos, rnd);
-    if (combo) {
-      result.action_modal = combo.modal;
-      result.action = combo.action;
-      result.object = combo.object;
-      result.person = pickRandom(combo.persons, rnd);
-    }
   }
+  const combo = pickRandom(combos, rnd);
+  if (combo) {
+    result.action_modal = combo.modal;
+    result.action = combo.action;
+    result.object = combo.object;
+    result.person = pickRandom(combo.persons, rnd);
+  }
+}
 
   else if (tid === 'b2_passive_voice') {
     const combos = [];
