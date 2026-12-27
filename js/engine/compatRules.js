@@ -68,7 +68,7 @@ export function isTimeCompatibleWithAction(action, time, template = null) {
   }
 
   // get/see/open/close/buy не звучат с night
- if (['get', 'see', 'open', 'close', 'buy'].includes(a) && t === 'night') return false;
+  if (['get', 'see', 'open', 'close', 'buy'].includes(a) && t === 'night') return false;
 
   return true;
 }
@@ -487,6 +487,9 @@ function actionCanTakePlace(w) {
 function hasV3(w) {
   return !!(w?.forms?.v3 || w?.forms?.v2);
 }
+function isModalLikeWord(w) {
+  return hasSlot(w, 'action_chain') && w?.verb_meta?.takes_infinitive === true;
+}
 
 export function isPersonActionCompatible(person, action) {
   const p = lemmaOf(person);
@@ -560,10 +563,10 @@ export function isPersonActionPlaceCompatible(person, action, place) {
     ];
     if (disallowedCooks.includes(p)) return false;
   }
-// В школе играют только дети/ученики
-if (a === 'play' && pl === 'school') {
-  return ['child', 'son', 'daughter', 'student'].includes(p);
-}
+  // В школе играют только дети/ученики
+  if (a === 'play' && pl === 'school') {
+    return ['child', 'son', 'daughter', 'student'].includes(p);
+  }
   if (p === 'child' && a.startsWith('have ')) {
     return setOf(['home', 'kitchen', 'school', 'park', 'beach', 'cafe', 'restaurant', 'hotel']).has(pl);
   }
@@ -590,19 +593,19 @@ export function filterWordsForSlotCompat(template, role, words, currentSlots = {
   const curPerson = cur.person;
 
   if (role === 'time') {
-  return list.filter(w => isTimeCompatibleWithAction(curAction, w, template));
-}
+    return list.filter(w => isTimeCompatibleWithAction(curAction, w, template));
+  }
 
   if (role === 'person') {
-  return list.filter(w => {
-    if (curAction && !isPersonActionCompatible(w, curAction) && !isDynamicAction(curAction)) return false;
-    if (curAction && curPlace && !isPersonActionPlaceCompatible(w, curAction, curPlace)) return false;
-    if (curState && (tid === 'a1_sv_quality' || tid === 'a2_state_reason' || tid === 'c1_c2_concession_despite')) {
-      if (!isPersonStateCompatible(w, curState)) return false;
-    }
-    return true;
-  });
-}
+    return list.filter(w => {
+      if (curAction && !isPersonActionCompatible(w, curAction) && !isDynamicAction(curAction)) return false;
+      if (curAction && curPlace && !isPersonActionPlaceCompatible(w, curAction, curPlace)) return false;
+      if (curState && (tid === 'a1_sv_quality' || tid === 'a2_state_reason' || tid === 'c1_c2_concession_despite')) {
+        if (!isPersonStateCompatible(w, curState)) return false;
+      }
+      return true;
+    });
+  }
 
   if (role === 'state_adj') {
     if (tid === 'a1_sv_quality') {
@@ -619,25 +622,25 @@ export function filterWordsForSlotCompat(template, role, words, currentSlots = {
       });
     }
     if (tid === 'c1_c2_concession_despite') {
-  return list.filter(w => {
-    const l = lemmaOf(w);
-    const hardOk = CONCESSION_ADJ.has(l);
-    const dynamicOk = hasSlot(w, 'state_adj') || hasSlot(w, 'abstract_object');
-    if (!hardOk && !dynamicOk) return false;
-    if (curPerson && !isPersonStateCompatible(curPerson, w)) return false;
-    if (curAction && hardOk && CONCESSION_ACTIONS[l] && !CONCESSION_ACTIONS[l].has(lemmaOf(curAction))) return false;
-    return true;
-  });
-}
+      return list.filter(w => {
+        const l = lemmaOf(w);
+        const hardOk = CONCESSION_ADJ.has(l);
+        const dynamicOk = hasSlot(w, 'state_adj');
+        if (!hardOk && !dynamicOk) return false;
+        if (curPerson && !isPersonStateCompatible(curPerson, w)) return false;
+        if (curAction && hardOk && CONCESSION_ACTIONS[l] && !CONCESSION_ACTIONS[l].has(lemmaOf(curAction)) && !isDynamicAction(curAction)) return false;
+        return true;
+      });
+    }
     return list;
   }
 
   if (role === 'action_modal') {
-  return list.filter(w =>
-    CHAIN_MODALS.has(lemmaOf(w)) ||
-    (hasSlot(w, 'action_chain') && w?.verb_meta?.takes_infinitive === true)
-  );
-}
+    return list.filter(w =>
+      CHAIN_MODALS.has(lemmaOf(w)) ||
+      (hasSlot(w, 'action_chain') && w?.verb_meta?.takes_infinitive === true)
+    );
+  }
 
   if (role === 'action') {
     return list.filter(w => {
@@ -645,15 +648,15 @@ export function filterWordsForSlotCompat(template, role, words, currentSlots = {
       if (CHAIN_MODALS.has(l)) return false;
 
       if (tid === 'a1_svpt_basic') {
-  if (!PLACE_ONLY_ACTION_KEYS.has(l)) return false;
-  const set = PLACE_ONLY_ACTION_SETS[l];
-  if (!set) return false;
-  if (curPlace && !set.has(lemmaOf(curPlace))) return false;
-  if (curPerson && !isPersonActionCompatible(curPerson, w)) return false;
-  if (curPerson && curPlace && !isPersonActionPlaceCompatible(curPerson, w, curPlace)) return false;
-  if (cur.time && !isTimeCompatibleWithAction(w, cur.time, template)) return false;
-  return true;
-}
+        if (!PLACE_ONLY_ACTION_KEYS.has(l)) return false;
+        const set = PLACE_ONLY_ACTION_SETS[l];
+        if (!set) return false;
+        if (curPlace && !set.has(lemmaOf(curPlace))) return false;
+        if (curPerson && !isPersonActionCompatible(curPerson, w)) return false;
+        if (curPerson && curPlace && !isPersonActionPlaceCompatible(curPerson, w, curPlace)) return false;
+        if (cur.time && !isTimeCompatibleWithAction(w, cur.time, template)) return false;
+        return true;
+      }
       if (tid === 'a1_svo_meal_place') {
         if (!SVO_PLACE_ACTIONS.has(l) || !ACTION_OBJECTS[l] || !SVO_PLACE_SETS[l]) return false;
         if (curObject && !ACTION_OBJECTS[l].has(lemmaOf(curObject))) return false;
@@ -663,12 +666,12 @@ export function filterWordsForSlotCompat(template, role, words, currentSlots = {
         return true;
       }
       if (tid === 'a1_svo_time') {
-  if (!SVO_TIME_ACTIONS.has(l) || !ACTION_OBJECTS[l]) return false;
-  if (curObject && !ACTION_OBJECTS[l].has(lemmaOf(curObject))) return false;
-  if (curPerson && !isPersonActionCompatible(curPerson, w)) return false;
-  if (cur.time && !isTimeCompatibleWithAction(w, cur.time, template)) return false;
-  return true;
-}
+        if (!SVO_TIME_ACTIONS.has(l) || !ACTION_OBJECTS[l]) return false;
+        if (curObject && !ACTION_OBJECTS[l].has(lemmaOf(curObject))) return false;
+        if (curPerson && !isPersonActionCompatible(curPerson, w)) return false;
+        if (cur.time && !isTimeCompatibleWithAction(w, cur.time, template)) return false;
+        return true;
+      }
       if (tid === 'a2_state_reason') {
         if (!PLACE_ONLY_ACTION_KEYS.has(l)) return false;
         if (!curState) {
@@ -684,69 +687,70 @@ export function filterWordsForSlotCompat(template, role, words, currentSlots = {
         if (curPerson && curPlace && !isPersonActionPlaceCompatible(curPerson, w, curPlace)) return false;
         return true;
       }
-     if (tid === 'c1_c2_concession_despite') {
-  const hardOk = PLACE_ONLY_ACTION_KEYS.has(l);
-  const dynamicOk = isDynamicAction(w) && !actionIsTransitive(w) && actionCanTakePlace(w);
-  if (!hardOk && !dynamicOk) return false;
+      if (tid === 'c1_c2_concession_despite') {
+        const hardOk = PLACE_ONLY_ACTION_KEYS.has(l);
+        const dynamicOk = isDynamicAction(w) && !actionIsTransitive(w) && actionCanTakePlace(w);
+        if (!hardOk && !dynamicOk) return false;
 
-  if (hardOk) {
-    if (!curState) {
-      if (!CONCESSION_ALL_ACTIONS.has(l)) return false;
-    } else {
-      const set = CONCESSION_ACTIONS[lemmaOf(curState)];
-      if (set && !set.has(l)) return false;
-    }
-  }
+        if (hardOk) {
+          if (!curState) {
+            if (!CONCESSION_ALL_ACTIONS.has(l)) return false;
+          } else {
+            const set = CONCESSION_ACTIONS[lemmaOf(curState)];
+            if (set && !set.has(l) && !isDynamicAction(w)) return false;
+          }
+        }
 
-  if (hardOk) {
-    const placeSet = ACTION_PLACE_SETS[l];
-    if (!placeSet) return false;
-    if (curPlace && !placeSet.has(lemmaOf(curPlace))) return false;
-  } else {
-    if (curPlace && !isDynamicPlace(curPlace)) return false;
-  }
+        if (hardOk) {
+          const placeSet = ACTION_PLACE_SETS[l];
+          if (!placeSet) return false;
+          if (curPlace && !placeSet.has(lemmaOf(curPlace))) return false;
+        } else {
+          if (curPlace && !isDynamicPlace(curPlace)) return false;
+        }
 
-  if (curPerson && hardOk && !isPersonActionCompatible(curPerson, w)) return false;
-  if (curPerson && curPlace && hardOk && !isPersonActionPlaceCompatible(curPerson, w, curPlace)) return false;
-  return true;
-}
+        if (curPerson && hardOk && !isPersonActionCompatible(curPerson, w)) return false;
+        if (curPerson && curPlace && hardOk && !isPersonActionPlaceCompatible(curPerson, w, curPlace)) return false;
+        return true;
+      }
       if (tid === 'b1_verb_infinitive_object') {
-  const objSet = ACTION_OBJECTS[l];
-  const isModalLike = hasSlot(w, 'action_chain') && w?.verb_meta?.takes_infinitive === true;
-  const dynamicOk = isDynamicAction(w) && !CHAIN_MODALS.has(l) && !isModalLike;
-  if (!objSet && !dynamicOk) return false;
+        const objSet = ACTION_OBJECTS[l];
+        const isModalLike = isModalLikeWord(w);
+        const dynamicOk = isDynamicAction(w) && !CHAIN_MODALS.has(l) && !isModalLike;
+        if (!objSet && !dynamicOk) return false;
 
-  if (curModal) {
-    const allowed = MODAL_ACTIONS[lemmaOf(curModal)];
-    const modalMetaOk = curModal?.verb_meta?.takes_infinitive === true;
-    if ((!allowed || !allowed.has(l)) && !modalMetaOk) return false;
-  } else if (!B1_ALL_ACTIONS.has(l) && !dynamicOk) {
-    return false;
-  }
-  if (curObject) {
-    if (objSet && !objSet.has(lemmaOf(curObject))) return false;
-    if (!objSet && !isDynamicObject(curObject)) return false;
-    if (!actionIsTransitive(w)) return false;
-  }
-  if (curPerson && !isPersonActionCompatible(curPerson, w) && !dynamicOk) return false;
-  return true;
-}
+        if (curModal) {
+          const allowed = MODAL_ACTIONS[lemmaOf(curModal)];
+          const modalMetaOk = curModal?.verb_meta?.takes_infinitive === true;
+          if ((!allowed || !allowed.has(l)) && !modalMetaOk) return false;
+        } else if (!B1_ALL_ACTIONS.has(l) && !dynamicOk) {
+          return false;
+        }
+        if (curObject) {
+          if (objSet && !objSet.has(lemmaOf(curObject))) return false;
+          if (!objSet && !isDynamicObject(curObject)) return false;
+          if (!actionIsTransitive(w)) return false;
+        }
+        if (curPerson && !isPersonActionCompatible(curPerson, w) && !dynamicOk) return false;
+        return true;
+      }
       if (tid === 'b2_passive_voice') {
-  const baseOk = !!PASSIVE_ACTION_OBJECTS[l];
-  const dynamicOk = isDynamicAction(w) && actionIsTransitive(w) && hasV3(w);
-  if (!baseOk && !dynamicOk) return false;
+        const baseOk = !!PASSIVE_ACTION_OBJECTS[l];
+        const isModalLike = isModalLikeWord(w);
+        const dynamicOk = isDynamicAction(w) && actionIsTransitive(w) && hasV3(w) && !isModalLike;
+        if (!baseOk && !dynamicOk) return false;
 
-  if (curObject) {
-    if (baseOk && !PASSIVE_ACTION_OBJECTS[l].has(lemmaOf(curObject))) return false;
-    if (!baseOk && !isDynamicObject(curObject)) return false;
-  }
-  if (curPlace) {
-  if (baseOk && !PASSIVE_PLACE_SETS[l]?.has(lemmaOf(curPlace))) return false;
-  if (!baseOk && !isDynamicPlace(curPlace)) return false;
-}
-  if (curPerson && !isPersonActionCompatible(curPerson, w) && !dynamicOk) return false;
-  return true;
-}
+        if (curObject) {
+          if (baseOk && !PASSIVE_ACTION_OBJECTS[l].has(lemmaOf(curObject))) return false;
+          if (!baseOk && !isDynamicObject(curObject)) return false;
+        }
+        if (curPlace) {
+          if (baseOk && !PASSIVE_PLACE_SETS[l]?.has(lemmaOf(curPlace))) return false;
+          if (!baseOk && !isDynamicPlace(curPlace)) return false;
+        }
+        if (curPerson && !isPersonActionCompatible(curPerson, w) && !dynamicOk) return false;
+        return true;
+      }
       return true;
     });
   }
@@ -765,28 +769,28 @@ export function filterWordsForSlotCompat(template, role, words, currentSlots = {
         return true;
       }
       if (tid === 'a1_svo_meal_place') {
-  const objLemma = curObject?.lemma?.toLowerCase();
-  if (curObject && HOT_MEALS.has(objLemma) && !HOT_MEAL_PLACES.has(pl)) {
-    return false;
-  }
-  if (
-    curAction &&
-    lemmaOf(curAction) === 'buy' &&
-    curObject &&
-    (FOOD_MEAL.has(objLemma) || DRINKS.has(objLemma)) &&
-    !FOOD_BUY_PLACES.has(pl)
-  ) {
-    return false;
-  }
-  if (curAction) {
-    const set = SVO_PLACE_SETS[lemmaOf(curAction)];
-    if (!set || !set.has(pl)) return false;
-  } else if (!ALL_SVO_PLACES.has(pl)) {
-    return false;
-  }
-  if (curPerson && curAction && !isPersonActionPlaceCompatible(curPerson, curAction, w)) return false;
-  return true;
-}
+        const objLemma = curObject?.lemma?.toLowerCase();
+        if (curObject && HOT_MEALS.has(objLemma) && !HOT_MEAL_PLACES.has(pl)) {
+          return false;
+        }
+        if (
+          curAction &&
+          lemmaOf(curAction) === 'buy' &&
+          curObject &&
+          (FOOD_MEAL.has(objLemma) || DRINKS.has(objLemma)) &&
+          !FOOD_BUY_PLACES.has(pl)
+        ) {
+          return false;
+        }
+        if (curAction) {
+          const set = SVO_PLACE_SETS[lemmaOf(curAction)];
+          if (!set || !set.has(pl)) return false;
+        } else if (!ALL_SVO_PLACES.has(pl)) {
+          return false;
+        }
+        if (curPerson && curAction && !isPersonActionPlaceCompatible(curPerson, curAction, w)) return false;
+        return true;
+      }
       if (tid === 'a2_state_reason') {
         if (curAction) {
           const set = A2_PLACE_SETS[lemmaOf(curAction)] || ACTION_PLACE_SETS[lemmaOf(curAction)];
@@ -798,25 +802,26 @@ export function filterWordsForSlotCompat(template, role, words, currentSlots = {
         return true;
       }
       if (tid === 'b2_passive_voice') {
-  const objLemma = curObject?.lemma?.toLowerCase();
-  if (objLemma === 'car' && ['kitchen', 'room', 'bedroom', 'cafe', 'restaurant', 'library', 'gym'].includes(pl)) {
-    return false;
-  }
-  if (curAction) {
-    const set = PASSIVE_PLACE_SETS[lemmaOf(curAction)];
-    if (set && !set.has(pl)) return false;
-    if (!set && !isDynamicPlace(w)) return false;
-  } else if (!ALL_PASSIVE_PLACES.has(pl) && !isDynamicPlace(w)) {
-    return false;
-  }
-  if (curPerson && curAction && !isPersonActionPlaceCompatible(curPerson, curAction, w)) return false;
-  return true;
-}
+        const objLemma = curObject?.lemma?.toLowerCase();
+        if (objLemma === 'car' && ['kitchen', 'room', 'bedroom', 'cafe', 'restaurant', 'library', 'gym'].includes(pl)) {
+          return false;
+        }
+        if (curAction) {
+          const set = PASSIVE_PLACE_SETS[lemmaOf(curAction)];
+          if (set && !set.has(pl)) return false;
+          if (!set && !isDynamicPlace(w)) return false;
+        } else if (!ALL_PASSIVE_PLACES.has(pl) && !isDynamicPlace(w)) {
+          return false;
+        }
+        if (curPerson && curAction && !isPersonActionPlaceCompatible(curPerson, curAction, w)) return false;
+        return true;
+      }
       if (tid === 'c1_c2_concession_despite') {
         if (curAction) {
           const set = CONCESSION_PLACE_SETS[lemmaOf(curAction)] || ACTION_PLACE_SETS[lemmaOf(curAction)];
-          if (!set || !set.has(pl)) return false;
-        } else if (!ALL_CONCESSION_PLACES.has(pl)) {
+          if (set && !set.has(pl) && !isDynamicAction(curAction)) return false;
+          if (!set && !isDynamicPlace(w)) return false;
+        } else if (!ALL_CONCESSION_PLACES.has(pl) && !isDynamicPlace(w)) {
           return false;
         }
         if (curPerson && curAction && !isPersonActionPlaceCompatible(curPerson, curAction, w)) return false;
@@ -848,32 +853,32 @@ export function filterWordsForSlotCompat(template, role, words, currentSlots = {
         return true;
       }
       if (tid === 'b1_verb_infinitive_object') {
-  if (curAction) {
-    const al = lemmaOf(curAction);
-    const set = ACTION_OBJECTS[al];
-    if (set && !set.has(ol)) return false;
-    if (!set && !isDynamicObject(w)) return false;
-    return true;
-  }
-  if (curModal) {
-    const allowedActions = MODAL_ACTIONS[lemmaOf(curModal)] || new Set();
-    const allowedObjs = unionOfSets(Array.from(allowedActions).map(a => ACTION_OBJECTS[a]));
-    if (!allowedObjs.has(ol) && !isDynamicObject(w)) return false;
-  } else if (!ALL_B1_OBJECTS.has(ol) && !isDynamicObject(w)) {
-    return false;
-  }
-  return true;
-}
+        if (curAction) {
+          const al = lemmaOf(curAction);
+          const set = ACTION_OBJECTS[al];
+          if (set && !set.has(ol)) return false;
+          if (!set && !isDynamicObject(w)) return false;
+          return true;
+        }
+        if (curModal) {
+          const allowedActions = MODAL_ACTIONS[lemmaOf(curModal)] || new Set();
+          const allowedObjs = unionOfSets(Array.from(allowedActions).map(a => ACTION_OBJECTS[a]));
+          if (!allowedObjs.has(ol) && !isDynamicObject(w)) return false;
+        } else if (!ALL_B1_OBJECTS.has(ol) && !isDynamicObject(w)) {
+          return false;
+        }
+        return true;
+      }
       if (tid === 'b2_passive_voice') {
-  if (curAction) {
-    const set = PASSIVE_ACTION_OBJECTS[lemmaOf(curAction)];
-    if (set && !set.has(ol)) return false;
-    if (!set && !isDynamicObject(w)) return false;
-  } else if (!ALL_PASSIVE_OBJECTS.has(ol) && !isDynamicObject(w)) {
-    return false;
-  }
-  return true;
-}
+        if (curAction) {
+          const set = PASSIVE_ACTION_OBJECTS[lemmaOf(curAction)];
+          if (set && !set.has(ol)) return false;
+          if (!set && !isDynamicObject(w)) return false;
+        } else if (!ALL_PASSIVE_OBJECTS.has(ol) && !isDynamicObject(w)) {
+          return false;
+        }
+        return true;
+      }
       return true;
     });
   }
@@ -914,52 +919,52 @@ export function buildRandomFrame(template, pools, rnd = Math.random) {
       result.place = place;
     }
     const times = (pool.time || []).filter(t => isTimeCompatibleWithAction(result.action, t, template));
-if (times.length) {
-  result.time = pickRandom(times, rnd);
-}
+    if (times.length) {
+      result.time = pickRandom(times, rnd);
+    }
   }
 
- else if (tid === 'a1_svo_meal_place') {
-  const combos = [];
-  for (const action of pool.action || []) {
-    const l = lemmaOf(action);
-    if (!SVO_PLACE_ACTIONS.has(l)) continue;
-    const objects = (pool.object || []).filter(o => ACTION_OBJECTS[l]?.has(lemmaOf(o)));
-    const places = (pool.place || []).filter(p => SVO_PLACE_SETS[l]?.has(lemmaOf(p)));
-  for (const object of objects) {
-  const ol = lemmaOf(object);
-  let filteredPlaces = places;
+  else if (tid === 'a1_svo_meal_place') {
+    const combos = [];
+    for (const action of pool.action || []) {
+      const l = lemmaOf(action);
+      if (!SVO_PLACE_ACTIONS.has(l)) continue;
+      const objects = (pool.object || []).filter(o => ACTION_OBJECTS[l]?.has(lemmaOf(o)));
+      const places = (pool.place || []).filter(p => SVO_PLACE_SETS[l]?.has(lemmaOf(p)));
+      for (const object of objects) {
+        const ol = lemmaOf(object);
+        let filteredPlaces = places;
 
-  if (HOT_MEALS.has(ol)) {
-    filteredPlaces = filteredPlaces.filter(p => HOT_MEAL_PLACES.has(lemmaOf(p)));
-  }
+        if (HOT_MEALS.has(ol)) {
+          filteredPlaces = filteredPlaces.filter(p => HOT_MEAL_PLACES.has(lemmaOf(p)));
+        }
 
-  if (
-    lemmaOf(action) === 'buy' &&
-    (FOOD_MEAL.has(ol) || DRINKS.has(ol))
-  ) {
-    filteredPlaces = filteredPlaces.filter(p => FOOD_BUY_PLACES.has(lemmaOf(p)));
-  }
+        if (
+          lemmaOf(action) === 'buy' &&
+          (FOOD_MEAL.has(ol) || DRINKS.has(ol))
+        ) {
+          filteredPlaces = filteredPlaces.filter(p => FOOD_BUY_PLACES.has(lemmaOf(p)));
+        }
 
-  if (filteredPlaces.length) {
-    combos.push({ action, object, places: filteredPlaces });
+        if (filteredPlaces.length) {
+          combos.push({ action, object, places: filteredPlaces });
+        }
+      }
+    }
+    const combo = pickRandom(combos, rnd);
+    if (combo) {
+      const object = combo.object;
+      const place = pickRandom(combo.places, rnd);
+      const persons = (pool.person || []).filter(p =>
+        isPersonActionCompatible(p, combo.action) &&
+        isPersonActionPlaceCompatible(p, combo.action, place)
+      );
+      result.person = pickRandom(persons.length ? persons : pool.person, rnd);
+      result.action = combo.action;
+      result.object = object;
+      result.place = place;
+    }
   }
-}
-  }
-  const combo = pickRandom(combos, rnd);
-  if (combo) {
-    const object = combo.object;
-    const place = pickRandom(combo.places, rnd);
-    const persons = (pool.person || []).filter(p =>
-      isPersonActionCompatible(p, combo.action) &&
-      isPersonActionPlaceCompatible(p, combo.action, place)
-    );
-    result.person = pickRandom(persons.length ? persons : pool.person, rnd);
-    result.action = combo.action;
-    result.object = object;
-    result.place = place;
-  }
-}
 
   else if (tid === 'a1_svo_time') {
     const combos = [];
@@ -978,7 +983,7 @@ if (times.length) {
       result.object = object;
     }
     const times = (pool.time || []).filter(t => isTimeCompatibleWithAction(result.action, t, template));
-if (times.length) result.time = pickRandom(times, rnd);
+    if (times.length) result.time = pickRandom(times, rnd);
   }
 
   else if (tid === 'a1_sv_quality') {
@@ -1032,16 +1037,28 @@ if (times.length) result.time = pickRandom(times, rnd);
     const combos = [];
     for (const state of pool.state_adj || []) {
       const sl = lemmaOf(state);
-      if (!CONCESSION_ADJ.has(sl)) continue;
-      const actions = (pool.action || []).filter(a =>
-        PLACE_ONLY_ACTION_KEYS.has(lemmaOf(a)) &&
-        CONCESSION_ACTIONS[sl]?.has(lemmaOf(a))
-      );
+      const hardAdjOk = CONCESSION_ADJ.has(sl);
+      const dynamicAdjOk = hasSlot(state, 'state_adj');
+      if (!hardAdjOk && !dynamicAdjOk) continue;
+
+      const actions = (pool.action || []).filter(a => {
+        const al = lemmaOf(a);
+        if (PLACE_ONLY_ACTION_KEYS.has(al)) {
+          if (hardAdjOk) return CONCESSION_ACTIONS[sl]?.has(al) ?? false;
+          return true;
+        }
+        if (isModalLikeWord(a)) return false;
+        return isDynamicAction(a) && !actionIsTransitive(a) && actionCanTakePlace(a);
+      });
+
       for (const action of actions) {
         const al = lemmaOf(action);
         const set = PLACE_ONLY_ACTION_SETS[al];
-        if (!set) continue;
-        const places = (pool.place || []).filter(p => set.has(lemmaOf(p)));
+        const places = (pool.place || []).filter(p => {
+          if (set) return set.has(lemmaOf(p));
+          return isDynamicPlace(p);
+        });
+
         for (const place of places) {
           const persons = (pool.person || []).filter(p =>
             isPersonActionCompatible(p, action) &&
@@ -1064,86 +1081,87 @@ if (times.length) result.time = pickRandom(times, rnd);
   }
 
   else if (tid === 'b1_verb_infinitive_object') {
-  const combos = [];
-  for (const modal of pool.action_modal || []) {
-    const ml = lemmaOf(modal);
-    const modalHardOk = !!MODAL_ACTIONS[ml];
-    const modalDynamicOk = modal?.verb_meta?.takes_infinitive === true;
-    if (!modalHardOk && !modalDynamicOk) continue;
+    const combos = [];
+    for (const modal of pool.action_modal || []) {
+      const ml = lemmaOf(modal);
+      const modalHardOk = !!MODAL_ACTIONS[ml];
+      const modalDynamicOk = modal?.verb_meta?.takes_infinitive === true;
+      if (!modalHardOk && !modalDynamicOk) continue;
 
-    const actions = (pool.action || []).filter(a => {
-  const al = lemmaOf(a);
-  if (ACTION_OBJECTS[al]) {
-    return modalHardOk && MODAL_ACTIONS[ml].has(al);
+      const actions = (pool.action || []).filter(a => {
+        const al = lemmaOf(a);
+        if (ACTION_OBJECTS[al]) {
+          return modalHardOk && MODAL_ACTIONS[ml].has(al);
+        }
+        if (isModalLikeWord(a)) return false;
+        return isDynamicAction(a) && actionIsTransitive(a);
+      });
+
+      for (const action of actions) {
+        const al = lemmaOf(action);
+        const objSet = ACTION_OBJECTS[al];
+        const objects = (pool.object || []).filter(o => {
+          if (objSet) return objSet.has(lemmaOf(o));
+          return isDynamicObject(o);
+        });
+
+        for (const object of objects) {
+          let persons = (pool.person || []).filter(p => isPersonActionCompatible(p, action));
+          if (!persons.length && !objSet) {
+            persons = (pool.person || []).filter(p =>
+              ['i', 'you', 'he', 'she', 'it', 'we', 'they', 'teacher', 'student', 'manager', 'engineer', 'scientist'].includes(lemmaOf(p))
+            );
+          }
+          if (persons.length) combos.push({ modal, action, object, persons });
+        }
+      }
+    }
+    const combo = pickRandom(combos, rnd);
+    if (combo) {
+      result.action_modal = combo.modal;
+      result.action = combo.action;
+      result.object = combo.object;
+      result.person = pickRandom(combo.persons, rnd);
+    }
   }
-  if (hasSlot(a, 'action_chain') && a?.verb_meta?.takes_infinitive === true) return false;
-  return isDynamicAction(a) && actionIsTransitive(a);
-});
 
-    for (const action of actions) {
+  else if (tid === 'b2_passive_voice') {
+    const combos = [];
+    for (const action of pool.action || []) {
       const al = lemmaOf(action);
-      const objSet = ACTION_OBJECTS[al];
+      const baseOk = !!PASSIVE_ACTION_OBJECTS[al];
+      const isModalLike = isModalLikeWord(action);
+      const dynamicOk = isDynamicAction(action) && actionIsTransitive(action) && hasV3(action) && !isModalLike;
+      if (!baseOk && !dynamicOk) continue;
+
       const objects = (pool.object || []).filter(o => {
-        if (objSet) return objSet.has(lemmaOf(o));
+        if (baseOk) return PASSIVE_ACTION_OBJECTS[al].has(lemmaOf(o));
         return isDynamicObject(o);
       });
 
+      const places = (pool.place || []).filter(p => {
+        if (baseOk) return PASSIVE_PLACE_SETS[al]?.has(lemmaOf(p));
+        return isDynamicPlace(p);
+      });
+
       for (const object of objects) {
-        let persons = (pool.person || []).filter(p => isPersonActionCompatible(p, action));
-        if (!persons.length && !objSet) {
-          persons = (pool.person || []).filter(p =>
-            ['i', 'you', 'he', 'she', 'it', 'we', 'they', 'teacher', 'student', 'manager', 'engineer', 'scientist'].includes(lemmaOf(p))
+        for (const place of places) {
+          const persons = (pool.person || []).filter(p =>
+            isPersonActionCompatible(p, action) &&
+            isPersonActionPlaceCompatible(p, action, place)
           );
+          combos.push({ action, object, place, persons });
         }
-        if (persons.length) combos.push({ modal, action, object, persons });
       }
     }
-  }
-  const combo = pickRandom(combos, rnd);
-  if (combo) {
-    result.action_modal = combo.modal;
-    result.action = combo.action;
-    result.object = combo.object;
-    result.person = pickRandom(combo.persons, rnd);
-  }
-}
-
-  else if (tid === 'b2_passive_voice') {
-  const combos = [];
-  for (const action of pool.action || []) {
-    const al = lemmaOf(action);
-    const baseOk = !!PASSIVE_ACTION_OBJECTS[al];
-    const dynamicOk = isDynamicAction(action) && actionIsTransitive(action) && hasV3(action);
-    if (!baseOk && !dynamicOk) continue;
-
-    const objects = (pool.object || []).filter(o => {
-      if (baseOk) return PASSIVE_ACTION_OBJECTS[al].has(lemmaOf(o));
-      return isDynamicObject(o);
-    });
-
-    const places = (pool.place || []).filter(p => {
-  if (baseOk) return PASSIVE_PLACE_SETS[al]?.has(lemmaOf(p));
-  return isDynamicPlace(p);
-});
-
-    for (const object of objects) {
-      for (const place of places) {
-        const persons = (pool.person || []).filter(p =>
-          isPersonActionCompatible(p, action) &&
-          isPersonActionPlaceCompatible(p, action, place)
-        );
-        combos.push({ action, object, place, persons });
-      }
+    const combo = pickRandom(combos, rnd);
+    if (combo) {
+      result.object = combo.object;
+      result.action = combo.action;
+      result.place = combo.place;
+      if (combo.persons.length) result.person = pickRandom(combo.persons, rnd);
     }
   }
-  const combo = pickRandom(combos, rnd);
-  if (combo) {
-    result.object = combo.object;
-    result.action = combo.action;
-    result.place = combo.place;
-    if (combo.persons.length) result.person = pickRandom(combo.persons, rnd);
-  }
-}
 
   // Fallback: добираем обязательные слоты, если что-то не выбралось
   for (const slot of template?.slots || []) {
