@@ -344,7 +344,7 @@ export class GrammarEngine {
       return this.finalizeSentence(tokens, explanations, slotWords, template, polarity);
     }
 
-    // 3. Стандартные шаблоны (A1, A2, B1)
+    // 3. Стандартные шаблоны
     if (slotWords.person) {
       const pRes = this.resolvePersonToken(slotWords.person);
       is3rdPerson = pRes.is3rdPerson;
@@ -546,7 +546,6 @@ export class GrammarEngine {
       pPersonNum = '3s';
     }
 
-    // Дательный падеж для B1 need to
     const dativeMap = {
       'i': 'Мне', 'you': 'Тебе', 'he': 'Ему', 'she': 'Ей', 'it': 'Ему', 'we': 'Нам', 'they': 'Им',
       'mother': 'Моей матери', 'father': 'Моему отцу', 'parent': 'Моему родителю',
@@ -560,7 +559,6 @@ export class GrammarEngine {
     };
     const dativePerson = dativeMap[pLemma] || pRu;
 
-    // Местоимение для второй части C1
     let subjectPronounRu = pRu;
     if (pronounMap[pLemma]) {
       subjectPronounRu = pronounMap[pLemma].text;
@@ -620,8 +618,8 @@ export class GrammarEngine {
       const lemma = word.lemma?.toLowerCase();
       const forms = adjRuMap[lemma];
       const key = forms && forms[pPersonNum] !== undefined
-  ? pPersonNum
-  : (pGender === 'f' ? 'f' : ((pPersonNum === '3pl' || pPersonNum === '1pl' || pGender === 'pl') ? 'pl' : 'm'));
+        ? pPersonNum
+        : (pGender === 'f' ? 'f' : ((pPersonNum === '3pl' || pPersonNum === '1pl' || pGender === 'pl') ? 'pl' : 'm'));
       let adjRu = forms ? forms[key] : this.cleanRu(word.ru || '').toLowerCase();
       if (isNeg) adjRu = `не ${adjRu}`;
       return { text: adjRu, withDash: fullAdjLemmas.has(lemma) };
@@ -907,7 +905,70 @@ export class GrammarEngine {
         'orange': 'апельсин',
         'ice cream': 'мороженое',
         'table': 'стол',
-        'chair': 'стул'
+        'chair': 'стул',
+        'project': 'проект',
+        'problem': 'проблему',
+        'plan': 'план',
+        'solution': 'решение',
+        'strategy': 'стратегию',
+        'idea': 'идею',
+        'goal': 'цель',
+        'success': 'успех',
+        'result': 'результат',
+        'progress': 'прогресс',
+        'research': 'исследование',
+        'data': 'данные',
+        'environment': 'окружающую среду',
+        'community': 'сообщество',
+        'risk': 'риск',
+        'proposal': 'предложение',
+        'opportunity': 'возможность',
+        'decision': 'решение',
+        'improvement': 'улучшение',
+        'development': 'развитие',
+        'task': 'задачу',
+        'report': 'отчёт',
+        'information': 'информацию',
+        'service': 'сервис',
+        'support': 'поддержку',
+        'quality': 'качество',
+        'condition': 'условие',
+        'situation': 'ситуацию',
+        'skill': 'навык',
+        'process': 'процесс',
+        'trend': 'тенденцию',
+        'outcome': 'результат',
+        'cost': 'стоимость',
+        'waste': 'отходы',
+        'damage': 'ущерб',
+        'harm': 'вред',
+        'amount': 'количество',
+        'truth': 'правду',
+        'secret': 'секрет',
+        'fact': 'факт',
+        'evidence': 'доказательство',
+        'safety': 'безопасность',
+        'security': 'безопасность',
+        'system': 'систему',
+        'society': 'общество',
+        'economy': 'экономику',
+        'people': 'людей',
+        'group': 'группу',
+        'team': 'команду',
+        'education': 'образование',
+        'reform': 'реформу',
+        'policy': 'политику',
+        'change': 'изменения',
+        'analysis': 'анализ',
+        'offer': 'предложение',
+        'request': 'запрос',
+        'issue': 'проблему',
+        'crisis': 'кризис',
+        'conflict': 'конфликт',
+        'ambition': 'амбицию',
+        'health': 'здоровье',
+        'happiness': 'счастье',
+        'friendship': 'дружбу'
       };
       return objMap[lemma] || this.cleanRu(objectWord.ru || objectWord.lemma);
     };
@@ -944,7 +1005,9 @@ export class GrammarEngine {
         'next week': 'на следующей неделе',
         'noon': 'в полдень',
         'here': 'здесь',
-        'there': 'там'
+        'there': 'там',
+        'regularly': 'регулярно',
+        'subsequently': 'впоследствии'
       };
       return timeMap[lemma] || this.cleanRu(timeWord.ru || timeWord.lemma);
     };
@@ -972,7 +1035,25 @@ export class GrammarEngine {
         find: 'находится',
         lose: 'теряется',
         keep: 'хранится',
-        drive: 'управляется'
+        drive: 'управляется',
+        achieve: 'достигается',
+        solve: 'решается',
+        develop: 'разрабатывается',
+        improve: 'улучшается',
+        analyze: 'анализируется',
+        predict: 'предсказывается',
+        reduce: 'сокращается',
+        provide: 'предоставляется',
+        reveal: 'раскрывается',
+        threaten: 'подвергается угрозе',
+        transform: 'преобразуется',
+        unite: 'объединяется',
+        weigh: 'взвешивается',
+        advocate: 'отстаивается',
+        undertake: 'предпринимается',
+        brainstorm: 'обдумывается',
+        support: 'поддерживается',
+        organize: 'организуется'
       };
       const actionLemma = slotWords.action?.lemma?.toLowerCase();
       const vBase = passiveRuMap[actionLemma] || 'выполняется';
@@ -1035,30 +1116,75 @@ export class GrammarEngine {
     }
 
     // 5. B1: Модальный + инфинитив + объект
-if (template.id === 'b1_verb_infinitive_object') {
-  const modalLemma = slotWords.action_modal?.lemma?.toLowerCase();
-  let actionRu = this.cleanRu(slotWords.action?.ru || slotWords.action?.lemma || '');
-  const objLemma = slotWords.object?.lemma?.toLowerCase() || '';
+    if (template.id === 'b1_verb_infinitive_object') {
+      const modalLemma = slotWords.action_modal?.lemma?.toLowerCase();
+      let actionRu = this.cleanRu(slotWords.action?.ru || slotWords.action?.lemma || '');
+      const objLemma = slotWords.object?.lemma?.toLowerCase() || '';
+      const actionLemmaB1 = slotWords.action?.lemma?.toLowerCase();
 
-  if (slotWords.action?.lemma?.toLowerCase() === 'make' && [
-    'breakfast', 'lunch', 'dinner', 'tea', 'coffee', 'sandwich',
-    'pizza', 'salad', 'soup', 'rice', 'chicken', 'fish', 'meat', 'egg', 'juice'
-  ].includes(objLemma)) {
-    actionRu = 'готовить';
-  }
+      if (actionLemmaB1 === 'make' && [
+        'breakfast', 'lunch', 'dinner', 'tea', 'coffee', 'sandwich',
+        'pizza', 'salad', 'soup', 'rice', 'chicken', 'fish', 'meat', 'egg', 'juice'
+      ].includes(objLemma)) {
+        actionRu = 'готовить';
+      } else if (actionLemmaB1 === 'brainstorm') {
+        actionRu = 'продумать';
+      } else if (actionLemmaB1 === 'achieve') {
+        actionRu = 'достичь';
+      } else if (actionLemmaB1 === 'solve') {
+        actionRu = 'решить';
+      } else if (actionLemmaB1 === 'develop') {
+        actionRu = 'разработать';
+      } else if (actionLemmaB1 === 'improve') {
+        actionRu = 'улучшить';
+      } else if (actionLemmaB1 === 'analyze') {
+        actionRu = 'проанализировать';
+      } else if (actionLemmaB1 === 'predict') {
+        actionRu = 'предсказать';
+      } else if (actionLemmaB1 === 'reduce') {
+        actionRu = 'сократить';
+      } else if (actionLemmaB1 === 'provide') {
+        actionRu = 'предоставить';
+      } else if (actionLemmaB1 === 'reveal') {
+        actionRu = 'раскрыть';
+      } else if (actionLemmaB1 === 'threaten') {
+        actionRu = 'угрожать';
+      } else if (actionLemmaB1 === 'transform') {
+        actionRu = 'преобразовать';
+      } else if (actionLemmaB1 === 'unite') {
+        actionRu = 'объединить';
+      } else if (actionLemmaB1 === 'weigh') {
+        actionRu = 'взвесить';
+      } else if (actionLemmaB1 === 'advocate') {
+        actionRu = 'отстаивать';
+      } else if (actionLemmaB1 === 'undertake') {
+        actionRu = 'предпринять';
+      } else if (actionLemmaB1 === 'support') {
+        actionRu = 'поддержать';
+      } else if (actionLemmaB1 === 'organize') {
+        actionRu = 'организовать';
+      } else if (actionLemmaB1 === 'decide') {
+        actionRu = 'решить';
+      } else if (actionLemmaB1 === 'manage') {
+        actionRu = 'суметь';
+      } else if (actionLemmaB1 === 'refuse') {
+        actionRu = 'отказаться';
+      } else if (actionLemmaB1 === 'reject') {
+        actionRu = 'отклонить';
+      }
 
-  const o = declineObject(slotWords.object);
+      const o = declineObject(slotWords.object);
 
-  if (modalLemma === 'need') {
-    const neg = isNeg ? 'не ' : '';
-    return `${dativePerson} ${neg}нужно ${actionRu} ${o}.`.replace(/\s+/g, ' ').trim();
-  }
+      if (modalLemma === 'need') {
+        const neg = isNeg ? 'не ' : '';
+        return `${dativePerson} ${neg}нужно ${actionRu} ${o}.`.replace(/\s+/g, ' ').trim();
+      }
 
-  const modal = conjugateRuVerb(slotWords.action_modal, isNeg, true);
-  return `${pRu} ${modal} ${actionRu} ${o}.`.replace(/\s+/g, ' ').trim();
-}
+      const modal = conjugateRuVerb(slotWords.action_modal, isNeg, true);
+      return `${pRu} ${modal} ${actionRu} ${o}.`.replace(/\s+/g, ' ').trim();
+    }
 
-    // 6. Стандартные A1 (SVPT / SVO+place / SVO+time)
+    // 6. Стандартные A1
     const freqWord = this.isFrequencyAdverb(slotWords.time) ? slotWords.time : null;
     const freqLemma = freqWord?.lemma?.toLowerCase();
     const effectiveNeg = freqLemma === 'never' ? true : isNeg;
