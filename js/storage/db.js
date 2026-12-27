@@ -1,6 +1,7 @@
 /**
  * IndexedDB Wrapper для English RuleCraft
  * + синхронизация встроенных словарей (A1–A2, B1–B2, C1–C2)
+ * + дедупликация слов по lemma + pos
  */
 import { DictionaryValidator } from '../engine/validator.js';
 
@@ -13,6 +14,9 @@ const FALLBACK_DICT_FILES = [
   './data/starter_c1_c2.json'
 ];
 const DICT_MANIFEST_URL = './data/dictionaries.json';
+
+const lemmaPosKey = (lemma, pos) =>
+  `${String(lemma || '').toLowerCase().trim()}|${String(pos || '').toLowerCase().trim()}`;
 
 class StorageDB {
   constructor() {
@@ -267,13 +271,35 @@ class StorageDB {
     return this.syncBuiltInDictionaries({ force: true, onProgress });
   }
 
+  // ---------- Дедупликация по lemma + pos ----------
+
+  /**
+   * Поиск слова по паре lemma + pos (без учёта регистра и пробелов).
+   * Возвращает первую найденную запись или null.
+   */
+  async findWordByLemmaPos(lemma, pos) {
+    const all = await this.getAllWords();
+    const key = lemmaPosKey(lemma, pos);
+    return all.find(w => lemmaPosKey(w.lemma, w.pos) === key) || null;
+  }
+
+  /**
+   * Upsert для встроенных словарей.
+   * Если в базе уже есть слово с тем же lemma + pos (даже с другим id),
+   * обновляем его, сохраняя существующий id и пользовательские поля.
+   */
   async upsertWordsBatch(words) {
     if (!Array.isArray(words) || words.length === 0) {
       return { added: 0, updated: 0 };
     }
 
     const existingWords = await this.getAllWords();
-    const existingMap = new Map(existingWords.map(w => [w.id, w]));
+    const byId = new Map(existingWords.map(w => [w.id, w]));
+    const byLemmaPos = new Map();
+    for (const w of existingWords) {
+      const key = lemmaPosKey(w.lemma, w.pos);
+      if (!byLemmaPos.has(key)) byLemmaPos.set(key, w);
+    }
 
     let added = 0;
     let updated = 0;
@@ -283,13 +309,23 @@ class StorageDB {
       const store = tx.objectStore('words');
 
       for (const word of words) {
-        if (!word.id) continue;
-        const existing = existingMap.get(word.id);
+        if (!word || !word.id || !word.lemma || !word.pos) continue;
+
+        const key = lemmaPosKey(word.lemma, word.pos);
+        const byIdMatch = byId.get(word.id);
+        const byLemmaMatch = byLemmaPos.get(key);
+        const existing = byIdMatch || byLemmaMatch;
+
         if (existing) {
-          store.put({ ...existing, ...word, id: word.id });
+          const merged = { ...existing, ...word, id: existing.id };
+          store.put(merged);
+          byId.set(existing.id, merged);
+          byLemmaPos.set(key, merged);
           updated++;
         } else {
           store.put(word);
+          byId.set(word.id, word);
+          byLemmaPos.set(key, word);
           added++;
         }
       }
@@ -299,23 +335,57 @@ class StorageDB {
     });
   }
 
+  /**
+   * Импорт из Gemini / JSON / ручного ввода.
+   * Дедупликация по lemma + pos: если слово уже есть, обновляется
+   * (id существующей записи сохраняется, пользовательские поля не теряются).
+   */
   async saveWordsBatch(words) {
-    return new Promise((resolve, reject) => {
-      const tx = this.db.transaction(['words'], 'readwrite');
-      const store = tx.objectStore('words');
-      let saved = 0;
+    try {
+      if (!Array.isArray(words) || words.length === 0) return false;
 
-      for (const raw of words) {
-        const word = this.normalizeWordSafe(raw);
-        if (word && word.id) {
-          store.put(word);
-          saved++;
-        }
+      const existingWords = await this.getAllWords();
+      const byId = new Map(existingWords.map(w => [w.id, w]));
+      const byLemmaPos = new Map();
+      for (const w of existingWords) {
+        const key = lemmaPosKey(w.lemma, w.pos);
+        if (!byLemmaPos.has(key)) byLemmaPos.set(key, w);
       }
 
-      tx.oncomplete = () => resolve(saved > 0);
-      tx.onerror = () => reject(tx.error);
-    });
+      return await new Promise((resolve, reject) => {
+        const tx = this.db.transaction(['words'], 'readwrite');
+        const store = tx.objectStore('words');
+        let saved = 0;
+
+        for (const raw of words) {
+          const word = this.normalizeWordSafe(raw);
+          if (!word || !word.id || !word.lemma || !word.pos) continue;
+
+          const key = lemmaPosKey(word.lemma, word.pos);
+          const byIdMatch = byId.get(word.id);
+          const byLemmaMatch = byLemmaPos.get(key);
+          const existing = byIdMatch || byLemmaMatch;
+
+          if (existing) {
+            const merged = { ...existing, ...word, id: existing.id };
+            store.put(merged);
+            byId.set(existing.id, merged);
+            byLemmaPos.set(key, merged);
+          } else {
+            store.put(word);
+            byId.set(word.id, word);
+            byLemmaPos.set(key, word);
+          }
+          saved++;
+        }
+
+        tx.oncomplete = () => resolve(saved > 0);
+        tx.onerror = () => reject(tx.error);
+      });
+    } catch (err) {
+      console.error('saveWordsBatch error:', err);
+      throw err;
+    }
   }
 
   async clearWords() {
