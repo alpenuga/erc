@@ -578,7 +578,7 @@ export class GrammarEngine {
       'sad': { m: 'грустен', f: 'грустна', n: 'грустно', pl: 'грустны' },
       'busy': { m: 'занят', f: 'занята', n: 'занято', pl: 'заняты' },
       'ready': { m: 'готов', f: 'готова', n: 'готово', pl: 'готовы' },
-      'thirsty': { m: 'хочет пить', f: 'хочет пить', n: 'хочет пить', pl: 'хотят пить' },
+      'thirsty': { '1s': 'хочу пить', '2s': 'хочешь пить', '1pl': 'хотим пить', m: 'хочет пить', f: 'хочет пить', n: 'хочет пить', pl: 'хотят пить' },
       'friendly': { m: 'дружелюбен', f: 'дружелюбна', n: 'дружелюбно', pl: 'дружелюбны' },
       'healthy': { m: 'здоров', f: 'здорова', n: 'здорово', pl: 'здоровы' },
       'unhealthy': { m: 'нездоров', f: 'нездорова', n: 'нездорово', pl: 'нездоровы' },
@@ -619,8 +619,9 @@ export class GrammarEngine {
       if (!word) return { text: '', withDash: false };
       const lemma = word.lemma?.toLowerCase();
       const forms = adjRuMap[lemma];
-      const key = pGender === 'f' ? 'f'
-        : ((pPersonNum === '3pl' || pPersonNum === '1pl' || pGender === 'pl') ? 'pl' : 'm');
+      const key = forms && forms[pPersonNum] !== undefined
+  ? pPersonNum
+  : (pGender === 'f' ? 'f' : ((pPersonNum === '3pl' || pPersonNum === '1pl' || pGender === 'pl') ? 'pl' : 'm'));
       let adjRu = forms ? forms[key] : this.cleanRu(word.ru || '').toLowerCase();
       if (isNeg) adjRu = `не ${adjRu}`;
       return { text: adjRu, withDash: fullAdjLemmas.has(lemma) };
