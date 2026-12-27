@@ -1050,12 +1050,16 @@ if (times.length) result.time = pickRandom(times, rnd);
   const combos = [];
   for (const modal of pool.action_modal || []) {
     const ml = lemmaOf(modal);
-    if (!MODAL_ACTIONS[ml]) continue;
+    const modalHardOk = !!MODAL_ACTIONS[ml];
+    const modalDynamicOk = modal?.verb_meta?.takes_infinitive === true;
+    if (!modalHardOk && !modalDynamicOk) continue;
 
     const actions = (pool.action || []).filter(a => {
       const al = lemmaOf(a);
-      if (!MODAL_ACTIONS[ml].has(al)) return false;
-      return !!ACTION_OBJECTS[al] || (isDynamicAction(a) && actionIsTransitive(a));
+      if (ACTION_OBJECTS[al]) {
+        return modalHardOk && MODAL_ACTIONS[ml].has(al);
+      }
+      return isDynamicAction(a) && actionIsTransitive(a);
     });
 
     for (const action of actions) {
@@ -1068,7 +1072,7 @@ if (times.length) result.time = pickRandom(times, rnd);
 
       for (const object of objects) {
         let persons = (pool.person || []).filter(p => isPersonActionCompatible(p, action));
-        if (!persons.length && !objSet && isDynamicAction(action)) {
+        if (!persons.length && !objSet) {
           persons = (pool.person || []).filter(p =>
             ['i', 'you', 'he', 'she', 'it', 'we', 'they', 'teacher', 'student', 'manager', 'engineer', 'scientist'].includes(lemmaOf(p))
           );
@@ -1087,30 +1091,41 @@ if (times.length) result.time = pickRandom(times, rnd);
 }
 
   else if (tid === 'b2_passive_voice') {
-    const combos = [];
-    for (const action of pool.action || []) {
-      const al = lemmaOf(action);
-      if (!PASSIVE_ACTION_OBJECTS[al]) continue;
-      const objects = (pool.object || []).filter(o => PASSIVE_ACTION_OBJECTS[al].has(lemmaOf(o)));
-      const places = (pool.place || []).filter(p => PASSIVE_PLACE_SETS[al]?.has(lemmaOf(p)));
-      for (const object of objects) {
-        for (const place of places) {
-          const persons = (pool.person || []).filter(p =>
-            isPersonActionCompatible(p, action) &&
-            isPersonActionPlaceCompatible(p, action, place)
-          );
-          combos.push({ action, object, place, persons });
-        }
+  const combos = [];
+  for (const action of pool.action || []) {
+    const al = lemmaOf(action);
+    const baseOk = !!PASSIVE_ACTION_OBJECTS[al];
+    const dynamicOk = isDynamicAction(action) && actionIsTransitive(action) && hasV3(action);
+    if (!baseOk && !dynamicOk) continue;
+
+    const objects = (pool.object || []).filter(o => {
+      if (baseOk) return PASSIVE_ACTION_OBJECTS[al].has(lemmaOf(o));
+      return isDynamicObject(o);
+    });
+
+    const places = (pool.place || []).filter(p => {
+      if (baseOk) return PASSIVE_PLACE_SETS[al]?.has(lemmaOf(p));
+      return isDynamicPlace(p) && actionCanTakePlace(action);
+    });
+
+    for (const object of objects) {
+      for (const place of places) {
+        const persons = (pool.person || []).filter(p =>
+          isPersonActionCompatible(p, action) &&
+          isPersonActionPlaceCompatible(p, action, place)
+        );
+        combos.push({ action, object, place, persons });
       }
     }
-    const combo = pickRandom(combos, rnd);
-    if (combo) {
-      result.object = combo.object;
-      result.action = combo.action;
-      result.place = combo.place;
-      if (combo.persons.length) result.person = pickRandom(combo.persons, rnd);
-    }
   }
+  const combo = pickRandom(combos, rnd);
+  if (combo) {
+    result.object = combo.object;
+    result.action = combo.action;
+    result.place = combo.place;
+    if (combo.persons.length) result.person = pickRandom(combo.persons, rnd);
+  }
+}
 
   // Fallback: добираем обязательные слоты, если что-то не выбралось
   for (const slot of template?.slots || []) {
