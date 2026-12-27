@@ -723,8 +723,9 @@ export function filterWordsForSlotCompat(template, role, words, currentSlots = {
     if (baseOk && !PASSIVE_ACTION_OBJECTS[l].has(lemmaOf(curObject))) return false;
     if (!baseOk && !isDynamicObject(curObject)) return false;
   }
-  if (curPlace && baseOk && !PASSIVE_PLACE_SETS[l]?.has(lemmaOf(curPlace))) {
-    if (!actionCanTakePlace(w)) return false;
+  if (curPlace) {
+    if (baseOk && !PASSIVE_PLACE_SETS[l]?.has(lemmaOf(curPlace))) return false;
+    if (!baseOk && (!isDynamicPlace(curPlace) || !actionCanTakePlace(w))) return false;
   }
   if (curPerson && !isPersonActionCompatible(curPerson, w) && !dynamicOk) return false;
   return true;
