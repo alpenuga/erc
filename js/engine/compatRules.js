@@ -67,6 +67,8 @@ export function isTimeCompatibleWithAction(action, time, template = null) {
     return allowed.has(t);
   }
 
+ if (a === 'get' && t === 'night') return false;
+
   return true;
 }
 
@@ -102,7 +104,7 @@ const MEET_PLACES = setOf(['cafe', 'restaurant', 'park', 'station', 'airport', '
 
 // Направление to / from
 const GO_DEST = setOf([
-  'home', 'house', 'flat', 'room', 'bedroom', 'kitchen', 'school', 'university',
+  'home', 'flat', 'school', 'university',
   'office', 'shop', 'supermarket', 'hospital', 'cafe', 'restaurant', 'hotel',
   'bank', 'airport', 'station', 'park', 'gym', 'library', 'city', 'market',
   'beach', 'museum', 'cinema', 'work'
@@ -116,7 +118,7 @@ const TRAVEL_DEST = setOf(['city', 'beach', 'hotel', 'museum', 'cinema']);
 const MOVE_DEST = setOf(['city', 'house', 'flat', 'office']);
 
 const COME_DEST = setOf([
-  'home', 'house', 'flat', 'room', 'bedroom', 'kitchen', 'school', 'university',
+  'home', 'flat', 'school', 'university',
   'office', 'shop', 'supermarket', 'cafe', 'restaurant', 'hotel',
   'airport', 'station', 'park', 'gym', 'library', 'work'
 ]);
@@ -185,77 +187,10 @@ const TAKE_PLACES = setOf(['home', 'room', 'school', 'university', 'office', 'li
 const SVO_PLACE_ACTIONS = setOf([
   'eat', 'drink', 'cook', 'read', 'write', 'watch', 'buy', 'make',
   'open', 'close', 'wear', 'use', 'carry', 'find', 'lose', 'keep', 'drive'
+const SVO_PLACE_ACTIONS = setOf([
+  'eat', 'drink', 'cook', 'read', 'write', 'watch', 'buy', 'make',
+  'open', 'close', 'wear', 'use', 'carry', 'find', 'lose', 'keep', 'drive'
 ]);
-
-const SVO_PLACE_SETS = {
-  eat: EAT_PLACES,
-  drink: DRINK_PLACES,
-  cook: COOK_PLACES,
-  read: READ_PLACES,
-  write: WRITE_PLACES,
-  watch: WATCH_PLACES,
-  buy: BUY_PLACES,
-  make: MAKE_PLACES,
-  open: OPEN_CLOSE_PLACES,
-  close: OPEN_CLOSE_PLACES,
-  wear: WEAR_PLACES,
-  use: USE_PLACES,
-  carry: CARRY_PLACES,
-  find: FIND_LOSE_PLACES,
-  lose: FIND_LOSE_PLACES,
-  keep: KEEP_PLACES,
-  drive: DRIVE_DEST
-};
-const ALL_SVO_PLACES = unionOfSets(Object.values(SVO_PLACE_SETS));
-
-// ---------- Семантические классы объектов ----------
-const FOOD_MEAL = setOf(['breakfast', 'lunch', 'dinner', 'soup', 'salad', 'rice', 'chicken', 'fish', 'meat', 'egg', 'pizza', 'sandwich', 'bread', 'cheese', 'fruit', 'apple', 'banana', 'orange', 'ice cream']);
-const DRINKS = setOf(['water', 'tea', 'coffee', 'milk', 'juice']);
-const COOKABLE = setOf(['breakfast', 'lunch', 'dinner', 'soup', 'salad', 'rice', 'chicken', 'fish', 'meat', 'egg', 'pizza']);
-const BUYABLE = setOf([
-  ...FOOD_MEAL, ...DRINKS,
-  'book', 'computer', 'phone', 'car', 'key', 'bag', 'ticket', 'newspaper',
-  'table', 'chair', 'bed', 'sofa', 'lamp', 'clock', 'television', 'glass',
-  'shirt', 'dress', 'shoes', 'coat', 'umbrella', 'bike'
-]);
-const MAKEABLE = setOf(['breakfast', 'lunch', 'dinner', 'tea', 'coffee', 'sandwich', 'pizza', 'salad', 'soup']);
-const TAKEABLE = setOf(['bag', 'key', 'book', 'phone', 'ticket', 'umbrella', 'coat', 'money', 'glass', 'bus', 'car', 'apple', 'bread', 'sandwich', 'egg', 'banana', 'orange']);
-const OPENABLE = setOf(['door', 'window', 'bag', 'book', 'shop']);
-const WEARABLE = setOf(['shirt', 'dress', 'shoes', 'coat']);
-const USABLE = setOf(['computer', 'phone', 'glass', 'key', 'ticket', 'umbrella']);
-const CARRYABLE = setOf(['bag', 'key', 'book', 'phone', 'computer', 'ticket', 'umbrella', 'coat', 'apple', 'bread', 'sandwich', 'glass']);
-const FINDABLE = setOf(['key', 'bag', 'phone', 'book', 'ticket', 'letter', 'newspaper', 'money', 'umbrella', 'clock', 'television', 'car', 'computer', 'glass']);
-const LOSEABLE = setOf(['key', 'bag', 'phone', 'book', 'ticket', 'letter', 'newspaper', 'money', 'umbrella', 'clock', 'television', 'car', 'computer', 'shoes']);
-const KEEPABLE = setOf(['key', 'bag', 'phone', 'book', 'ticket', 'letter', 'newspaper', 'money', 'umbrella', 'clock', 'television']);
-const DRIVEABLE = setOf(['car']);
-const SEEABLE = setOf(['car', 'book', 'phone', 'computer', 'key', 'bag', 'ticket', 'letter', 'newspaper', 'clock', 'television']);
-const GETTABLE = setOf(['letter', 'ticket', 'book', 'phone', 'key', 'bag', 'newspaper', 'money', 'water', 'apple', 'bread']);
-
-const ACTION_OBJECTS = {
-  eat: FOOD_MEAL,
-  drink: DRINKS,
-  cook: COOKABLE,
-  read: setOf(['book', 'letter', 'newspaper']),
-  write: setOf(['letter', 'book']),
-  watch: setOf(['television']),
-  buy: BUYABLE,
-  make: MAKEABLE,
-  take: TAKEABLE,
-  open: OPENABLE,
-  close: OPENABLE,
-  wear: WEARABLE,
-  use: USABLE,
-  carry: CARRYABLE,
-  find: FINDABLE,
-  lose: LOSEABLE,
-  keep: KEEPABLE,
-  drive: DRIVEABLE,
-  see: SEEABLE,
-  get: GETTABLE
-};
-
-const ALL_SVO_OBJECTS = unionOfSets(Array.from(SVO_PLACE_ACTIONS).map(a => ACTION_OBJECTS[a]));
-
 const SVO_TIME_ACTIONS = setOf([
   'eat', 'drink', 'cook', 'read', 'write', 'watch', 'buy', 'make',
   'get', 'open', 'close', 'wear', 'use', 'find', 'lose', 'drive', 'see'
