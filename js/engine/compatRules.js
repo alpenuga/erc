@@ -724,9 +724,9 @@ export function filterWordsForSlotCompat(template, role, words, currentSlots = {
     if (!baseOk && !isDynamicObject(curObject)) return false;
   }
   if (curPlace) {
-    if (baseOk && !PASSIVE_PLACE_SETS[l]?.has(lemmaOf(curPlace))) return false;
-    if (!baseOk && (!isDynamicPlace(curPlace) || !actionCanTakePlace(w))) return false;
-  }
+  if (baseOk && !PASSIVE_PLACE_SETS[l]?.has(lemmaOf(curPlace))) return false;
+  if (!baseOk && !isDynamicPlace(curPlace)) return false;
+}
   if (curPerson && !isPersonActionCompatible(curPerson, w) && !dynamicOk) return false;
   return true;
 }
@@ -1104,9 +1104,9 @@ if (times.length) result.time = pickRandom(times, rnd);
     });
 
     const places = (pool.place || []).filter(p => {
-      if (baseOk) return PASSIVE_PLACE_SETS[al]?.has(lemmaOf(p));
-      return isDynamicPlace(p) && actionCanTakePlace(action);
-    });
+  if (baseOk) return PASSIVE_PLACE_SETS[al]?.has(lemmaOf(p));
+  return isDynamicPlace(p);
+});
 
     for (const object of objects) {
       for (const place of places) {
