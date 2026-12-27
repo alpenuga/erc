@@ -15,7 +15,7 @@ export class DictionaryValidator {
     }
 
     const pos = String(word.pos).toLowerCase().trim();
-    const allowedPos = ['noun', 'verb', 'adj', 'adv'];
+    const allowedPos = ['noun', 'verb', 'adj', 'adv', 'prep', 'conj', 'pron', 'phrase'];
     if (!allowedPos.includes(pos)) {
       return { valid: false, error: `Недопустимая часть речи "${word.pos}" для слова ${word.lemma}` };
     }
@@ -36,14 +36,15 @@ export class DictionaryValidator {
   static normalizeWord(rawWord) {
     const pos = String(rawWord.pos).toLowerCase().trim();
     const lemma = String(rawWord.lemma).trim();
+    const slug = lemma.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
 
     return {
-      id: rawWord.id || `${lemma.toLowerCase()}_${pos}`,
+      id: rawWord.id || `${slug}_${pos}`,
       lemma: lemma,
       ru: String(rawWord.ru).trim(),
       pos: pos,
       cefr: String(rawWord.cefr).toUpperCase().trim(),
-      family_root: (rawWord.family_root || lemma).toLowerCase().trim(),
+      family_root: (rawWord.family_root || slug.split('_')[0] || lemma).toLowerCase().trim(),
       ipa: rawWord.ipa || '',
       forms: {
         plural: rawWord.forms?.plural || null,
