@@ -1,4 +1,4 @@
-const CACHE_NAME = 'rulecraft-cache-v13';
+const CACHE_NAME = 'rulecraft-cache-v14';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
