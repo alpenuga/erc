@@ -457,6 +457,37 @@ const TEACH_ALLOWED_PERSONS = setOf([
 const STUDY_EXCLUDED_PERSONS = setOf(['driver', 'chef', 'waiter', 'cashier', 'worker']);
 const WORK_EXCLUDED_PERSONS = setOf(['child', 'son', 'daughter', 'student']);
 
+// ---------- Динамическая совместимость для импортированных слов (Gemini / JSON) ----------
+function wordSlots(w) {
+  return Array.isArray(w?.slots) ? w.slots : [];
+}
+function hasSlot(w, slot) {
+  return wordSlots(w).includes(slot);
+}
+function isDynamicAction(w) {
+  return hasSlot(w, 'action') || hasSlot(w, 'action_chain');
+}
+function isDynamicObject(w) {
+  return hasSlot(w, 'object') || hasSlot(w, 'meal') || hasSlot(w, 'abstract_object');
+}
+function isDynamicPlace(w) {
+  return hasSlot(w, 'place');
+}
+function actionIsTransitive(w) {
+  const t = w?.verb_meta?.transitivity;
+  return t === 'transitive' || t === 'both' || t == null;
+}
+function actionCanTakePlace(w) {
+  const meta = w?.verb_meta || {};
+  if (Array.isArray(meta.prep_patterns) && meta.prep_patterns.some(p => (p.takes || []).includes('place'))) {
+    return true;
+  }
+  return meta.transitivity === 'intransitive' || meta.transitivity === 'both' || meta.transitivity == null;
+}
+function hasV3(w) {
+  return !!(w?.forms?.v3 || w?.forms?.v2);
+}
+
 export function isPersonActionCompatible(person, action) {
   const p = lemmaOf(person);
   const a = lemmaOf(action);
@@ -664,17 +695,25 @@ export function filterWordsForSlotCompat(template, role, words, currentSlots = {
         return true;
       }
       if (tid === 'b1_verb_infinitive_object') {
-        if (!ACTION_OBJECTS[l]) return false;
-        if (curModal) {
-          const allowed = MODAL_ACTIONS[lemmaOf(curModal)];
-          if (!allowed || !allowed.has(l)) return false;
-        } else if (!B1_ALL_ACTIONS.has(l)) {
-          return false;
-        }
-        if (curObject && !ACTION_OBJECTS[l].has(lemmaOf(curObject))) return false;
-        if (curPerson && !isPersonActionCompatible(curPerson, w)) return false;
-        return true;
-      }
+  const objSet = ACTION_OBJECTS[l];
+  const dynamicOk = isDynamicAction(w) && !CHAIN_MODALS.has(l);
+  if (!objSet && !dynamicOk) return false;
+
+  if (curModal) {
+    const allowed = MODAL_ACTIONS[lemmaOf(curModal)];
+    const modalMetaOk = curModal?.verb_meta?.takes_infinitive === true;
+    if ((!allowed || !allowed.has(l)) && !modalMetaOk) return false;
+  } else if (!B1_ALL_ACTIONS.has(l) && !dynamicOk) {
+    return false;
+  }
+  if (curObject) {
+    if (objSet && !objSet.has(lemmaOf(curObject))) return false;
+    if (!objSet && !isDynamicObject(curObject)) return false;
+    if (!actionIsTransitive(w)) return false;
+  }
+  if (curPerson && !isPersonActionCompatible(curPerson, w) && !dynamicOk) return false;
+  return true;
+}
       if (tid === 'b2_passive_voice') {
         if (!PASSIVE_ACTION_OBJECTS[l]) return false;
         if (curObject && !PASSIVE_ACTION_OBJECTS[l].has(lemmaOf(curObject))) return false;
@@ -782,18 +821,22 @@ export function filterWordsForSlotCompat(template, role, words, currentSlots = {
         return true;
       }
       if (tid === 'b1_verb_infinitive_object') {
-        if (curAction) {
-          const set = ACTION_OBJECTS[lemmaOf(curAction)];
-          if (!set || !set.has(ol)) return false;
-        } else if (curModal) {
-          const allowedActions = MODAL_ACTIONS[lemmaOf(curModal)] || new Set();
-          const allowedObjs = unionOfSets(Array.from(allowedActions).map(a => ACTION_OBJECTS[a]));
-          if (!allowedObjs.has(ol)) return false;
-        } else if (!ALL_B1_OBJECTS.has(ol)) {
-          return false;
-        }
-        return true;
-      }
+  if (curAction) {
+    const al = lemmaOf(curAction);
+    const set = ACTION_OBJECTS[al];
+    if (set && !set.has(ol)) return false;
+    if (!set && !isDynamicObject(w)) return false;
+    return true;
+  }
+  if (curModal) {
+    const allowedActions = MODAL_ACTIONS[lemmaOf(curModal)] || new Set();
+    const allowedObjs = unionOfSets(Array.from(allowedActions).map(a => ACTION_OBJECTS[a]));
+    if (!allowedObjs.has(ol) && !isDynamicObject(w)) return false;
+  } else if (!ALL_B1_OBJECTS.has(ol) && !isDynamicObject(w)) {
+    return false;
+  }
+  return true;
+}
       if (tid === 'b2_passive_voice') {
         if (curAction) {
           const set = PASSIVE_ACTION_OBJECTS[lemmaOf(curAction)];
