@@ -176,6 +176,7 @@ const ALL_PLACE_ONLY_PLACES = unionOfSets(Object.values(PLACE_ONLY_ACTION_SETS))
 // ---------- SVO + место ----------
 const WATCH_PLACES = setOf(['home', 'room', 'bedroom', 'house', 'hotel']);
 const BUY_PLACES = setOf(['shop', 'supermarket', 'market', 'station', 'airport']);
+const FOOD_BUY_PLACES = setOf(['shop', 'supermarket', 'market', 'cafe', 'restaurant', 'hotel']);
 const MAKE_PLACES = setOf(['home', 'kitchen', 'restaurant', 'cafe', 'hotel']);
 const OPEN_CLOSE_PLACES = setOf(['home', 'room', 'office', 'school', 'shop', 'supermarket', 'hotel', 'city']);
 const WEAR_PLACES = setOf(['home', 'school', 'office', 'park', 'city', 'beach', 'station', 'airport', 'hotel', 'cafe', 'restaurant', 'university', 'library', 'gym', 'museum', 'cinema', 'market']);
@@ -698,9 +699,18 @@ export function filterWordsForSlotCompat(template, role, words, currentSlots = {
         if (curPerson && curAction && !isPersonActionPlaceCompatible(curPerson, curAction, w)) return false;
         return true;
       }
-        if (tid === 'a1_svo_meal_place') {
+      if (tid === 'a1_svo_meal_place') {
   const objLemma = curObject?.lemma?.toLowerCase();
   if (curObject && HOT_MEALS.has(objLemma) && !HOT_MEAL_PLACES.has(pl)) {
+    return false;
+  }
+  if (
+    curAction &&
+    lemmaOf(curAction) === 'buy' &&
+    curObject &&
+    (FOOD_MEAL.has(objLemma) || DRINKS.has(objLemma)) &&
+    !FOOD_BUY_PLACES.has(pl)
+  ) {
     return false;
   }
   if (curAction) {
@@ -845,15 +855,25 @@ if (times.length) {
     if (!SVO_PLACE_ACTIONS.has(l)) continue;
     const objects = (pool.object || []).filter(o => ACTION_OBJECTS[l]?.has(lemmaOf(o)));
     const places = (pool.place || []).filter(p => SVO_PLACE_SETS[l]?.has(lemmaOf(p)));
-    for (const object of objects) {
-      const ol = lemmaOf(object);
-      const filteredPlaces = HOT_MEALS.has(ol)
-        ? places.filter(p => HOT_MEAL_PLACES.has(lemmaOf(p)))
-        : places;
-      if (filteredPlaces.length) {
-        combos.push({ action, object, places: filteredPlaces });
-      }
-    }
+  for (const object of objects) {
+  const ol = lemmaOf(object);
+  let filteredPlaces = places;
+
+  if (HOT_MEALS.has(ol)) {
+    filteredPlaces = filteredPlaces.filter(p => HOT_MEAL_PLACES.has(lemmaOf(p)));
+  }
+
+  if (
+    lemmaOf(action) === 'buy' &&
+    (FOOD_MEAL.has(ol) || DRINKS.has(ol))
+  ) {
+    filteredPlaces = filteredPlaces.filter(p => FOOD_BUY_PLACES.has(lemmaOf(p)));
+  }
+
+  if (filteredPlaces.length) {
+    combos.push({ action, object, places: filteredPlaces });
+  }
+}
   }
   const combo = pickRandom(combos, rnd);
   if (combo) {
