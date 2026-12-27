@@ -70,7 +70,7 @@ export class GeminiImporter {
           id: { type: "string" },
           lemma: { type: "string" },
           ru: { type: "string" },
-          pos: { type: "string", enum: ["noun", "verb", "adj", "adv"] },
+          pos: { type: "string", enum: ["noun", "verb", "adj", "adv", "prep", "conj", "pron", "phrase"] },
           cefr: { type: "string", enum: ["A1", "A2", "B1", "B2", "C1", "C2"] },
           family_root: { type: "string" },
           ipa: { type: "string" },
@@ -196,9 +196,19 @@ export class GeminiImporter {
         throw new Error(`Не удалось обработать пакет [${cIdx + 1}/${chunks.length}]: ${lastError?.message}`);
       }
 
-      // Нормализуем полученные объекты перед записью в IndexedDB
-      const normalizedChunk = convertedChunk.map(w => DictionaryValidator.normalizeWord(w));
-      await this.db.saveWordsBatch(normalizedChunk);
+  // Валидируем и нормализуем ответ ИИ перед записью в IndexedDB
+const normalizedChunk = [];
+for (const w of convertedChunk) {
+  const check = DictionaryValidator.validateWord(w);
+  if (check.valid) {
+    normalizedChunk.push(DictionaryValidator.normalizeWord(w));
+  } else {
+    console.warn('ИИ вернул невалидное слово, пропущено:', check.error, w);
+  }
+}
+if (normalizedChunk.length > 0) {
+  await this.db.saveWordsBatch(normalizedChunk);
+}
       completedWords += chunk.length;
 
       if (onProgress) {
@@ -220,9 +230,21 @@ export class GeminiImporter {
   async executeGeminiRequest(apiKey, modelName, wordsListText) {
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`;
     
-    const prompt = `Ты профессиональный методист-лингвист. Преобразуй данный список английских слов с переводом в строгий массив JSON по заданной схеме.
-Поле "id" формируй строго в формате: {lemma}_{pos} (например: work_verb, shop_noun).
-Определи точный CEFR (A1-C2), словарную семью (family_root), словоформы и грамматические слоты (person, action, object, meal, place, time, state_adj, manner, abstract_object).
+   const prompt = `Ты профессиональный методист-лингвист. Преобразуй список английских слов/выражений с переводом в строгий JSON-массив по схеме.
+Поле "id" формируй в формате {lemma}_{pos} (например: solve_verb, project_noun).
+Определи CEFR (A1-C2), family_root, словоформы и слоты.
+
+Правила слотов:
+- люди/местоимения/профессии: ["person"]
+- обычные глаголы: ["action"]
+- want/need/plan/try/hope/like/love/prefer/refuse: ["action", "action_chain"]
+- предметы и абстракции (project, problem, data, research, goal): ["object", "abstract_object"]
+- еда/напитки: ["meal", "object"]
+- места/локации: ["place"] + noun_meta.place_preps
+- прилагательные состояния/качества: ["state_adj"]
+- наречия: ["manner", "time"] или ["conjunction_adv"] для however/moreover/therefore/unless/whereas
+- фразовые глаголы (deal with, look after, carry out): pos="verb", lemma = вся фраза, slots=["action"], в verb_meta.prep_patterns укажи предлог и takes=["object"] или ["place"]
+
 Входные слова:
 ${wordsListText}`;
 
