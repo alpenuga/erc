@@ -67,6 +67,9 @@ export function isTimeCompatibleWithAction(action, time, template = null) {
     return allowed.has(t);
   }
 
+    // get не звучит с night
+  if (a === 'get' && t === 'night') return false;
+
   return true;
 }
 
@@ -102,7 +105,7 @@ const MEET_PLACES = setOf(['cafe', 'restaurant', 'park', 'station', 'airport', '
 
 // Направление to / from
 const GO_DEST = setOf([
-  'home', 'house', 'flat', 'room', 'bedroom', 'kitchen', 'school', 'university',
+  'home', 'flat', 'school', 'university',
   'office', 'shop', 'supermarket', 'hospital', 'cafe', 'restaurant', 'hotel',
   'bank', 'airport', 'station', 'park', 'gym', 'library', 'city', 'market',
   'beach', 'museum', 'cinema', 'work'
@@ -116,7 +119,7 @@ const TRAVEL_DEST = setOf(['city', 'beach', 'hotel', 'museum', 'cinema']);
 const MOVE_DEST = setOf(['city', 'house', 'flat', 'office']);
 
 const COME_DEST = setOf([
-  'home', 'house', 'flat', 'room', 'bedroom', 'kitchen', 'school', 'university',
+  'home', 'flat', 'school', 'university',
   'office', 'shop', 'supermarket', 'cafe', 'restaurant', 'hotel',
   'airport', 'station', 'park', 'gym', 'library', 'work'
 ]);
@@ -230,6 +233,8 @@ const KEEPABLE = setOf(['key', 'bag', 'phone', 'book', 'ticket', 'letter', 'news
 const DRIVEABLE = setOf(['car']);
 const SEEABLE = setOf(['car', 'book', 'phone', 'computer', 'key', 'bag', 'ticket', 'letter', 'newspaper', 'clock', 'television']);
 const GETTABLE = setOf(['letter', 'ticket', 'book', 'phone', 'key', 'bag', 'newspaper', 'money', 'water', 'apple', 'bread']);
+const HOT_MEALS = setOf(['soup', 'meat', 'rice', 'chicken', 'fish', 'egg', 'pizza', 'salad']);
+const HOT_MEAL_PLACES = setOf(['home', 'kitchen', 'cafe', 'restaurant', 'hotel']);
 
 const ACTION_OBJECTS = {
   eat: FOOD_MEAL,
@@ -272,11 +277,11 @@ const PERSON_QUALITY_ADJ = setOf([
 ]);
 
 const A2_CAUSAL_ACTIONS = {
-  tired: setOf(['work', 'study', 'run', 'walk', 'play', 'teach', 'help', 'cook', 'drive', 'go', 'come', 'travel', 'move']),
-  hungry: setOf(['work', 'study', 'run', 'walk', 'play', 'teach', 'help', 'cook', 'drive', 'go', 'come', 'travel']),
-  thirsty: setOf(['run', 'walk', 'play', 'work', 'study', 'teach', 'help', 'cook', 'drive', 'go', 'come', 'travel']),
-  busy: setOf(['work', 'study', 'cook', 'teach', 'help', 'drive', 'go', 'come', 'travel', 'move']),
-  happy: setOf(['work', 'study', 'play', 'walk', 'run', 'cook', 'read', 'speak', 'live', 'help', 'teach', 'travel', 'go', 'come']),
+  tired: setOf(['work', 'study', 'run', 'walk', 'play', 'teach', 'help', 'cook']),
+  hungry: setOf(['work', 'study', 'run', 'walk', 'play']),
+  thirsty: setOf(['run', 'walk', 'play']),
+  busy: setOf(['work', 'study', 'cook', 'teach', 'help']),
+  happy: setOf(['work', 'study', 'play', 'walk', 'run', 'cook', 'read', 'speak', 'live', 'help', 'teach', 'travel', 'go']),
   unhappy: setOf(['work', 'wait', 'sit', 'stay', 'read']),
   sad: setOf(['work', 'wait', 'sit', 'stay', 'read'])
 };
@@ -375,7 +380,7 @@ const STUDENT_ACTIONS = setOf(['study', 'read', 'write', 'listen', 'speak', 'pla
 const TEACHER_ACTIONS = setOf(['teach', 'work', 'study', 'read', 'write', 'speak', 'listen', 'help', 'walk', 'run', 'sit', 'stand', 'wait', 'eat', 'drink', 'cook', 'drive', 'sleep', 'live', 'go', 'come', 'travel', 'play']);
 const DOCTOR_ACTIONS = setOf(['work', 'help', 'study', 'read', 'write', 'speak', 'listen', 'walk', 'run', 'sit', 'stand', 'wait', 'eat', 'drink', 'drive', 'sleep', 'live', 'go', 'come', 'cook', 'travel']);
 const NURSE_ACTIONS = DOCTOR_ACTIONS;
-const DRIVER_ACTIONS = setOf(['drive', 'work', 'wait', 'sit', 'stand', 'walk', 'eat', 'drink', 'sleep', 'live', 'go', 'come', 'travel', 'help', 'read', 'write', 'speak', 'listen', 'cook']);
+const DRIVER_ACTIONS = setOf(['drive', 'work', 'wait', 'sit', 'stand', 'walk', 'eat', 'drink', 'sleep', 'live', 'go', 'come', 'travel', 'help', 'read', 'speak', 'listen', 'cook']);
 const CHEF_ACTIONS = setOf(['cook', 'work', 'stand', 'wait', 'walk', 'sit', 'eat', 'drink', 'help', 'read', 'write', 'speak', 'listen', 'sleep', 'live', 'go', 'come', 'drive', 'travel']);
 const WAITER_ACTIONS = setOf(['work', 'stand', 'wait', 'walk', 'run', 'sit', 'eat', 'drink', 'speak', 'listen', 'help', 'sleep', 'live', 'go', 'come', 'drive']);
 const CASHIER_ACTIONS = setOf(['work', 'stand', 'wait', 'sit', 'walk', 'speak', 'listen', 'help', 'eat', 'drink', 'sleep', 'live', 'go', 'come', 'drive']);
@@ -693,16 +698,20 @@ export function filterWordsForSlotCompat(template, role, words, currentSlots = {
         if (curPerson && curAction && !isPersonActionPlaceCompatible(curPerson, curAction, w)) return false;
         return true;
       }
-      if (tid === 'a1_svo_meal_place') {
-        if (curAction) {
-          const set = SVO_PLACE_SETS[lemmaOf(curAction)];
-          if (!set || !set.has(pl)) return false;
-        } else if (!ALL_SVO_PLACES.has(pl)) {
-          return false;
-        }
-        if (curPerson && curAction && !isPersonActionPlaceCompatible(curPerson, curAction, w)) return false;
-        return true;
-      }
+        if (tid === 'a1_svo_meal_place') {
+  const objLemma = curObject?.lemma?.toLowerCase();
+  if (curObject && HOT_MEALS.has(objLemma) && !HOT_MEAL_PLACES.has(pl)) {
+    return false;
+  }
+  if (curAction) {
+    const set = SVO_PLACE_SETS[lemmaOf(curAction)];
+    if (!set || !set.has(pl)) return false;
+  } else if (!ALL_SVO_PLACES.has(pl)) {
+    return false;
+  }
+  if (curPerson && curAction && !isPersonActionPlaceCompatible(curPerson, curAction, w)) return false;
+  return true;
+}
       if (tid === 'a2_state_reason') {
         if (curAction) {
           const set = A2_PLACE_SETS[lemmaOf(curAction)] || ACTION_PLACE_SETS[lemmaOf(curAction)];
@@ -829,29 +838,37 @@ if (times.length) {
 }
   }
 
-  else if (tid === 'a1_svo_meal_place') {
-    const combos = [];
-    for (const action of pool.action || []) {
-      const l = lemmaOf(action);
-      if (!SVO_PLACE_ACTIONS.has(l)) continue;
-      const objects = (pool.object || []).filter(o => ACTION_OBJECTS[l]?.has(lemmaOf(o)));
-      const places = (pool.place || []).filter(p => SVO_PLACE_SETS[l]?.has(lemmaOf(p)));
-      if (objects.length && places.length) combos.push({ action, objects, places });
-    }
-    const combo = pickRandom(combos, rnd);
-    if (combo) {
-      const object = pickRandom(combo.objects, rnd);
-      const place = pickRandom(combo.places, rnd);
-      const persons = (pool.person || []).filter(p =>
-        isPersonActionCompatible(p, combo.action) &&
-        isPersonActionPlaceCompatible(p, combo.action, place)
-      );
-      result.person = pickRandom(persons.length ? persons : pool.person, rnd);
-      result.action = combo.action;
-      result.object = object;
-      result.place = place;
+ else if (tid === 'a1_svo_meal_place') {
+  const combos = [];
+  for (const action of pool.action || []) {
+    const l = lemmaOf(action);
+    if (!SVO_PLACE_ACTIONS.has(l)) continue;
+    const objects = (pool.object || []).filter(o => ACTION_OBJECTS[l]?.has(lemmaOf(o)));
+    const places = (pool.place || []).filter(p => SVO_PLACE_SETS[l]?.has(lemmaOf(p)));
+    for (const object of objects) {
+      const ol = lemmaOf(object);
+      const filteredPlaces = HOT_MEALS.has(ol)
+        ? places.filter(p => HOT_MEAL_PLACES.has(lemmaOf(p)))
+        : places;
+      if (filteredPlaces.length) {
+        combos.push({ action, object, places: filteredPlaces });
+      }
     }
   }
+  const combo = pickRandom(combos, rnd);
+  if (combo) {
+    const object = combo.object;
+    const place = pickRandom(combo.places, rnd);
+    const persons = (pool.person || []).filter(p =>
+      isPersonActionCompatible(p, combo.action) &&
+      isPersonActionPlaceCompatible(p, combo.action, place)
+    );
+    result.person = pickRandom(persons.length ? persons : pool.person, rnd);
+    result.action = combo.action;
+    result.object = object;
+    result.place = place;
+  }
+}
 
   else if (tid === 'a1_svo_time') {
     const combos = [];
