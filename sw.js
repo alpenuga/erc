@@ -1,4 +1,4 @@
-const CACHE_NAME = 'rulecraft-cache-v15';
+const CACHE_NAME = 'rulecraft-cache-v16';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -17,6 +17,8 @@ const ASSETS_TO_CACHE = [
   './data/templates.json',
   './data/dictionaries.json',
   './data/starter_a1_a2.json',
+  './data/starter_b1_b2.json',
+  './data/starter_c1_c2.json',
   './data/icon-192.svg',
   './data/icon-512.svg'
 ];
