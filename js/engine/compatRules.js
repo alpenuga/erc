@@ -67,8 +67,8 @@ export function isTimeCompatibleWithAction(action, time, template = null) {
     return allowed.has(t);
   }
 
-    // get не звучит с night
-  if (a === 'get' && t === 'night') return false;
+  // get/see/open/close/buy не звучат с night
+ if (['get', 'see', 'open', 'close', 'buy'].includes(a) && t === 'night') return false;
 
   return true;
 }
