@@ -813,13 +813,21 @@ export function filterWordsForSlotCompat(template, role, words, currentSlots = {
         const dynamicOk = isDynamicAction(w) && !CHAIN_MODALS.has(l) && !isModalLike;
         if (!objSet && !dynamicOk) return false;
 
-        if (curModal) {
-          const allowed = MODAL_ACTIONS[lemmaOf(curModal)];
-          const modalMetaOk = curModal?.verb_meta?.takes_infinitive === true;
-          if ((!allowed || !allowed.has(l)) && !modalMetaOk) return false;
-        } else if (!B1_ALL_ACTIONS.has(l) && !dynamicOk) {
-          return false;
-        }
+      if (curModal) {
+  const ml = lemmaOf(curModal);
+  const allowed = MODAL_ACTIONS[ml];
+  const modalMetaOk = curModal?.verb_meta?.takes_infinitive === true;
+  if (allowed) {
+    if (!allowed.has(l)) return false;
+  } else if (!modalMetaOk) {
+    return false;
+  } else {
+    // decide/manage: явной карты MODAL_ACTIONS нет, но takes_infinitive=true
+    if (!objSet && !DYNAMIC_ACTION_OBJECTS[l]) return false;
+  }
+} else if (!B1_ALL_ACTIONS.has(l) && !dynamicOk) {
+  return false;
+}
         if (curObject) {
           if (objSet && !objSet.has(lemmaOf(curObject))) return false;
           if (!objSet && !isDynamicObjectForAction(w, curObject)) return false;
@@ -1263,6 +1271,19 @@ export function buildRandomFrame(template, pools, rnd = Math.random) {
     }
   }
 
+    if (STRICT_TEMPLATES.has(tid)) {
+    for (const slot of template?.slots || []) {
+      if (result[slot.role]) continue;
+      const options = filterWordsForSlotCompat(template, slot.role, pool[slot.role] || [], result);
+      if (!options.length) {
+        return { __invalid: true, __reason: `no_options_for_${slot.role}`, __template: tid };
+      }
+      result[slot.role] = pickRandom(options, rnd);
+    }
+    return result;
+  }
+
+  // A1/A2 — мягкий фоллбэк как раньше
   for (const slot of template?.slots || []) {
     if (result[slot.role]) continue;
     let options = filterWordsForSlotCompat(template, slot.role, pool[slot.role] || [], result);
