@@ -17,6 +17,7 @@ export class ConstructorView {
     this.eventsBound = false;
     this.activePickerRole = null;
     this.activePickerWords = [];
+    this.lastError = null;
   }
 
   async init() {
@@ -79,12 +80,48 @@ export class ConstructorView {
   }
 
   async fillRandomSlots() {
-    const pools = await this.getPoolsForCurrentTemplate();
-    this.currentSlots = buildRandomFrame(this.currentTemplate, pools);
+  const pools = await this.getPoolsForCurrentTemplate();
+  const frame = buildRandomFrame(this.currentTemplate, pools);
+  if (frame && frame.__invalid) {
+    this.currentSlots = {};
+    this.lastError = frame.__reason || 'no_valid_combos';
+    return;
   }
+  this.currentSlots = frame;
+  this.lastError = null;
+}
 
   render() {
-    const sentence = this.engine.compileSentence(this.currentTemplate, this.currentSlots, this.polarity);
+  if (this.lastError || Object.keys(this.currentSlots).length === 0) {
+    this.container.innerHTML = `
+      <div class="card">
+        <div style="margin-bottom:1rem;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.6rem;">
+            <h2 class="card-title" style="margin:0;">Слот-конструктор</h2>
+            <span class="badge badge-${this.currentTemplate.cefr.toLowerCase()}">${this.currentTemplate.cefr}</span>
+          </div>
+          <select id="templateSelect" class="form-select" style="width:100%; max-width:100%; box-sizing:border-box;">
+            ${this.templates.map(t => `
+              <option value="${t.id}" ${t.id === this.currentTemplate.id ? 'selected' : ''}>
+                [${t.cefr}] ${t.name}
+              </option>
+            `).join('')}
+          </select>
+        </div>
+        <div class="alert-banner" style="background:rgba(239,68,68,0.15); border-color:#ef4444; color:#fecaca;">
+          <span>⛔</span>
+          <span>Недостаточно совместимых слов для шаблона <strong>${this.currentTemplate.name}</strong>.
+          Пополните базу в разделе «Словарь и Импорт» или выберите другой шаблон.</span>
+        </div>
+        <p style="font-size:0.9rem; color:var(--text-muted); margin-top:0.75rem;">
+          <strong>Схема:</strong> ${this.currentTemplate.structure_ru}
+        </p>
+      </div>
+    `;
+    return;
+  }
+
+  const sentence = this.engine.compileSentence(this.currentTemplate, this.currentSlots, this.polarity);
 
     this.container.innerHTML = `
       <div class="card">
@@ -223,22 +260,27 @@ export class ConstructorView {
   }
 
   async mutateRandomSingleSlot() {
-    const slots = this.currentTemplate.slots;
-    if (!slots || slots.length === 0) return;
+  const slots = this.currentTemplate.slots;
+  if (!slots || slots.length === 0) return;
 
-    const shuffled = [...slots].sort(() => Math.random() - 0.5);
+  const shuffled = [...slots].sort(() => Math.random() - 0.5);
 
-    for (const slotDef of shuffled) {
-      const words = await this.getFilteredWordsForSlot(slotDef, this.currentTemplate, this.currentSlots);
-      const currentWord = this.currentSlots[slotDef.role];
-      const others = words.filter(w => !currentWord || w.id !== currentWord.id);
-      if (others.length > 0) {
-        this.currentSlots[slotDef.role] = others[Math.floor(Math.random() * others.length)];
-        this.render();
-        return;
-      }
+  for (const slotDef of shuffled) {
+    const words = await this.getFilteredWordsForSlot(slotDef, this.currentTemplate, this.currentSlots);
+    const currentWord = this.currentSlots[slotDef.role];
+    const others = words.filter(w => !currentWord || w.id !== currentWord.id);
+    if (others.length > 0) {
+      this.currentSlots[slotDef.role] = others[Math.floor(Math.random() * others.length)];
+      this.lastError = null;
+      this.render();
+      return;
     }
   }
+
+  // Ни один слот не удалось валидно заменить — показываем сообщение, не ломаем фрейм
+  this.lastError = 'no_valid_single_mutation';
+  this.render();
+}
 
   async openSlotPicker(role) {
     const slotDef = this.currentTemplate.slots.find(s => s.role === role);
