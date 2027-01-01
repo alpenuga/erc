@@ -20,7 +20,9 @@ export const TIME_EXCLUDED = setOf([
   'yesterday', 'tomorrow', 'last week', 'next week'
 ]);
 export const CHAIN_MODALS = setOf(['want', 'need', 'like', 'love', 'prefer', 'plan', 'try', 'hope']);
-export const FREQUENCY_ADVERBS = setOf(['always', 'usually', 'often', 'sometimes', 'seldom', 'rarely', 'never']);
+export const FREQUENCY_ADVERBS = setOf([
+  'always', 'usually', 'often', 'sometimes', 'seldom', 'rarely', 'never', 'regularly'
+]);
 
 export function isTimeCompatibleWithAction(action, time, template = null) {
   if (!action || !time) return true;
@@ -505,8 +507,61 @@ const DYNAMIC_ACTION_OBJECTS = {
   advocate: setOf(['education', 'reform', 'policy', 'change', 'idea', 'solution']),
   undertake: setOf(['project', 'research', 'analysis', 'task', 'work']),
   refuse: setOf(['offer', 'request', 'proposal', 'plan', 'idea']),
-  reject: setOf(['offer', 'request', 'proposal', 'plan', 'idea'])
+  reject: setOf(['offer', 'request', 'proposal', 'plan', 'idea']),
+help: setOf([
+  'person', 'friend', 'parent', 'mother', 'father', 'sister', 'brother',
+  'neighbor', 'child', 'student', 'teacher', 'manager', 'worker',
+  'project', 'problem', 'task', 'community', 'environment', 'research',
+  'company', 'idea', 'plan'
+]),
+decide: setOf([
+  'plan', 'project', 'strategy', 'problem', 'solution', 'task', 'issue',
+  'idea', 'proposal', 'goal', 'decision'
+]),
+manage: setOf([
+  'project', 'team', 'task', 'problem', 'process', 'budget', 'company',
+  'community', 'research', 'strategy', 'plan'
+]),
+support: setOf([
+  'person', 'friend', 'project', 'idea', 'plan', 'team', 'community',
+  'research', 'environment', 'education', 'reform', 'policy', 'company'
+]),
+organize: setOf([
+  'event', 'campaign', 'project', 'team', 'meeting', 'conference',
+  'community', 'research', 'plan', 'strategy'
+]),
+discuss: setOf([
+  'problem', 'project', 'plan', 'idea', 'strategy', 'issue', 'proposal',
+  'solution', 'research'
+]),
+explain: setOf([
+  'problem', 'idea', 'rule', 'task', 'concept', 'strategy', 'solution',
+  'plan', 'project', 'decision'
+]),
+share: setOf([
+  'idea', 'plan', 'project', 'information', 'resource', 'experience',
+  'data', 'research', 'strategy'
+])
 };
+
+const FOOD_VERBS = setOf([
+  'eat', 'drink', 'cook', 'make', 'buy', 'take', 'get', 'see',
+  'want', 'need', 'like', 'love', 'prefer', 'try', 'hope',
+  'have breakfast', 'have lunch', 'have dinner'
+]);
+
+const ABSTRACT_VERBS = setOf([
+  'achieve', 'solve', 'develop', 'improve', 'analyze', 'predict', 'reduce',
+  'provide', 'reveal', 'threaten', 'transform', 'unite', 'weigh', 'advocate',
+  'undertake', 'refuse', 'reject', 'support', 'organize', 'brainstorm',
+  'decide', 'manage', 'discuss', 'explain', 'share', 'help'
+]);
+
+const STRICT_TEMPLATES = setOf([
+  'b1_verb_infinitive_object',
+  'b2_passive_voice',
+  'c1_c2_concession_despite'
+]);
 
 function isDynamicObjectForAction(action, object) {
   if (!object) return true;
@@ -520,8 +575,15 @@ function isDynamicObjectForAction(action, object) {
   const hasAbstract = hasSlot(object, 'abstract_object');
   const hasMeal = hasSlot(object, 'meal');
 
+  // 1) Еда/напитки — только для FOOD_VERBS
+  if (hasMeal && !FOOD_VERBS.has(al)) return false;
+
+  // 2) Если ни object, ни abstract — отказ
   if (!hasObj && !hasAbstract) return false;
-  if (hasMeal && !hasObj && !hasAbstract) return false;
+
+  // 3) Абстрактный объект без object — только для ABSTRACT_VERBS
+  if (hasAbstract && !hasObj && !ABSTRACT_VERBS.has(al)) return false;
+
   return hasObj || hasAbstract;
 }
 
