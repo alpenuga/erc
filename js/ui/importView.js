@@ -116,6 +116,20 @@ export class ImportView {
         </div>
         <button id="importJsonBtn" class="btn btn-secondary">Импортировать JSON</button>
       </div>
+
+      <div class="card">
+  <h3 class="card-title">Экспорт словарей по уровням</h3>
+  <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:0.75rem;">
+    Выгружает текущую базу (включая импортированные слова) в JSON-файл по группам CEFR.
+    Файл можно вставить в <code>data/starter_*.json</code> на GitHub.
+  </p>
+  <div class="btn-group">
+    <button id="exportA" class="btn btn-secondary">📤 Экспорт A1–A2</button>
+    <button id="exportB" class="btn btn-secondary">📤 Экспорт B1–B2</button>
+    <button id="exportC" class="btn btn-secondary">📤 Экспорт C1–C2</button>
+  </div>
+  <div id="exportStatus" style="margin-top:0.75rem; font-size:0.85rem; color:var(--text-muted);"></div>
+</div>
     `;
 
     await this.renderDictionaryStats();
@@ -160,6 +174,9 @@ export class ImportView {
     this.eventsBound = true;
 
     this.container.addEventListener('click', async (e) => {
+    if (e.target.closest('#exportA')) { await this.exportDictionaryByGroup('A'); return; }
+if (e.target.closest('#exportB')) { await this.exportDictionaryByGroup('B'); return; }
+if (e.target.closest('#exportC')) { await this.exportDictionaryByGroup('C'); return; }
       // ===== Синхронизация словарей =====
       if (e.target.closest('#dictSyncBtn')) {
         const btn = e.target.closest('#dictSyncBtn');
@@ -385,5 +402,32 @@ export class ImportView {
       }
     }
     return result;
+  }
+
+async exportDictionaryByGroup(group) {
+  const status = this.container.querySelector('#exportStatus');
+  const cefrMap = { A: ['A1', 'A2'], B: ['B1', 'B2'], C: ['C1', 'C2'] };
+  const allowed = cefrMap[group] || [];
+  try {
+    const all = await this.db.getAllWords();
+    const filtered = all
+      .filter(w => allowed.includes((w.cefr || '').toUpperCase()))
+      .sort((a, b) => (a.lemma || '').localeCompare(b.lemma || ''));
+
+    const json = JSON.stringify(filtered, null, 2);
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `starter_${group.toLowerCase()}_export.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+
+    if (status) status.textContent = `Экспортировано ${filtered.length} слов (${group}). Файл скачан.`;
+  } catch (err) {
+    if (status) status.textContent = 'Ошибка экспорта: ' + err.message;
+   }
   }
 }
