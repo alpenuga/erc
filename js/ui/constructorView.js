@@ -139,10 +139,12 @@ export class ConstructorView {
           </select>
         </div>
 
-        <div id="cefrAlert" class="alert-banner ${['B1', 'B2', 'C1', 'C2'].includes(this.currentTemplate.cefr) ? '' : 'hidden'}">
-          <span>⚠️</span>
-          <span>Уровень ${this.currentTemplate.cefr}. Если слов этой категории не хватает, пополните базу в разделе <strong>«Словарь и Импорт»</strong>.</span>
-        </div>
+  ${this.lastError ? `
+  <div id="cefrAlert" class="alert-banner" style="background:rgba(239,68,68,0.15); border-color:#ef4444; color:#fecaca;">
+    <span>⛔</span>
+    <span>Недостаточно совместимых слов для шаблона <strong>${this.currentTemplate.name}</strong>. Пополните базу или выберите другой шаблон.</span>
+  </div>
+` : ''}
 
         <p style="font-size:0.9rem; color:var(--text-muted); margin-bottom:0.75rem;">
           <strong>Схема:</strong> ${this.currentTemplate.structure_ru}
