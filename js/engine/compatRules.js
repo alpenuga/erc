@@ -511,8 +511,7 @@ const DYNAMIC_ACTION_OBJECTS = {
 help: setOf([
   'person', 'friend', 'parent', 'mother', 'father', 'sister', 'brother',
   'neighbor', 'child', 'student', 'teacher', 'manager', 'worker',
-  'project', 'problem', 'task', 'community', 'environment', 'research',
-  'company', 'idea', 'plan'
+  'community', 'environment'
 ]),
 decide: setOf([
   'plan', 'project', 'strategy', 'problem', 'solution', 'task', 'issue',
@@ -530,6 +529,8 @@ organize: setOf([
   'event', 'campaign', 'project', 'team', 'meeting', 'conference',
   'community', 'research', 'plan', 'strategy'
 ]),
+say: setOf(['word', 'phrase', 'sentence', 'hello', 'sorry', 'thanks', 'truth']),
+forget: setOf(['name', 'password', 'number', 'key', 'promise', 'problem', 'worry']),
 discuss: setOf([
   'problem', 'project', 'plan', 'idea', 'strategy', 'issue', 'proposal',
   'solution', 'research'
@@ -545,7 +546,7 @@ share: setOf([
 };
 
 const FOOD_VERBS = setOf([
-  'eat', 'drink', 'cook', 'make', 'buy', 'take', 'get', 'see',
+  'eat', 'drink', 'cook', 'make', 'buy', 'take', 'get',
   'want', 'need', 'like', 'love', 'prefer', 'try', 'hope',
   'have breakfast', 'have lunch', 'have dinner'
 ]);
@@ -568,6 +569,7 @@ function isDynamicObjectForAction(action, object) {
   const al = lemmaOf(action);
   const ol = lemmaOf(object);
 
+  // Явный whitelist — приоритет
   const explicit = DYNAMIC_ACTION_OBJECTS[al];
   if (explicit) return explicit.has(ol);
 
@@ -578,13 +580,26 @@ function isDynamicObjectForAction(action, object) {
   // 1) Еда/напитки — только для FOOD_VERBS
   if (hasMeal && !FOOD_VERBS.has(al)) return false;
 
-  // 2) Если ни object, ни abstract — отказ
+  // 2) Ни object, ни abstract — отказ
   if (!hasObj && !hasAbstract) return false;
 
-  // 3) Абстрактный объект без object — только для ABSTRACT_VERBS
-  if (hasAbstract && !hasObj && !ABSTRACT_VERBS.has(al)) return false;
+  // 3) Если у объекта есть abstract_object — глагол должен быть абстрактным
+  //    (даже если одновременно есть object, как у project/plan/idea)
+  if (hasAbstract && !ABSTRACT_VERBS.has(al)) return false;
 
-  return hasObj || hasAbstract;
+  // 4) Чистый object (без abstract) — разрешаем только «безопасным» глаголам
+  //    или тем, у кого явный whitelist (уже проверен выше)
+  if (hasObj && !hasAbstract) {
+    const SAFE_OBJ_VERBS = setOf([
+      'want', 'need', 'like', 'love', 'prefer', 'try', 'hope', 'plan',
+      'buy', 'take', 'get', 'find', 'lose', 'keep', 'carry', 'see',
+      'open', 'close', 'wear', 'use', 'drive', 'read', 'write', 'watch',
+      'eat', 'drink', 'cook', 'make', 'help'
+    ]);
+    if (!SAFE_OBJ_VERBS.has(al)) return false;
+  }
+
+  return true;
 }
 
 export function isPersonActionCompatible(person, action) {
@@ -837,10 +852,11 @@ export function filterWordsForSlotCompat(template, role, words, currentSlots = {
         return true;
       }
       if (tid === 'b2_passive_voice') {
-        const baseOk = !!PASSIVE_ACTION_OBJECTS[l];
-        const isModalLike = isModalLikeWord(w);
-        const dynamicOk = isDynamicAction(w) && actionIsTransitive(w) && hasV3(w) && !isModalLike;
-        if (!baseOk && !dynamicOk) return false;
+  const baseOk = !!PASSIVE_ACTION_OBJECTS[l];
+  const isModalLike = isModalLikeWord(w);
+  const B2_EXCLUDED = setOf(['get', 'see', 'say', 'forget', 'help', 'want', 'need', 'like', 'love', 'prefer', 'try', 'hope']);
+  const dynamicOk = isDynamicAction(w) && actionIsTransitive(w) && hasV3(w) && !isModalLike && !B2_EXCLUDED.has(l);
+  if (!baseOk && !dynamicOk) return false;
 
         if (curObject) {
           if (baseOk && !PASSIVE_ACTION_OBJECTS[l].has(lemmaOf(curObject))) return false;
@@ -1235,12 +1251,13 @@ export function buildRandomFrame(template, pools, rnd = Math.random) {
 
   else if (tid === 'b2_passive_voice') {
     const combos = [];
-    for (const action of pool.action || []) {
-      const al = lemmaOf(action);
-      const baseOk = !!PASSIVE_ACTION_OBJECTS[al];
-      const isModalLike = isModalLikeWord(action);
-      const dynamicOk = isDynamicAction(action) && actionIsTransitive(action) && hasV3(action) && !isModalLike;
-      if (!baseOk && !dynamicOk) continue;
+    const B2_EXCLUDED = setOf(['get', 'see', 'say', 'forget', 'help', 'want', 'need', 'like', 'love', 'prefer', 'try', 'hope']);
+for (const action of pool.action || []) {
+  const al = lemmaOf(action);
+  const baseOk = !!PASSIVE_ACTION_OBJECTS[al];
+  const isModalLike = isModalLikeWord(action);
+  const dynamicOk = isDynamicAction(action) && actionIsTransitive(action) && hasV3(action) && !isModalLike && !B2_EXCLUDED.has(al);
+  if (!baseOk && !dynamicOk) continue;
 
       const objects = (pool.object || []).filter(o => {
         if (baseOk) return PASSIVE_ACTION_OBJECTS[al].has(lemmaOf(o));
