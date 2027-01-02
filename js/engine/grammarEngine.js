@@ -848,9 +848,23 @@ export class GrammarEngine {
       return `в (${this.cleanRu(placeWord.ru || placeWord.lemma)})`;
     };
 
-    const declineObject = (objectWord, isNeed = false) => {
-      if (!objectWord) return '';
-      const lemma = objectWord.lemma?.toLowerCase();
+    const declineObject = (objectWord, isNeed = false, actionLemma = '') => {
+  if (!objectWord) return '';
+  const lemma = objectWord.lemma?.toLowerCase();
+
+  // Дательный падеж для help
+  if (actionLemma === 'help') {
+    const dativeObjMap = {
+      'friend': 'другу', 'parent': 'родителю', 'mother': 'матери',
+      'father': 'отцу', 'sister': 'сестре', 'brother': 'брату',
+      'neighbor': 'соседу', 'child': 'ребёнку', 'student': 'студенту',
+      'teacher': 'учителю', 'manager': 'менеджеру', 'worker': 'работнику',
+      'community': 'сообществу', 'environment': 'окружающей среде',
+      'person': 'человеку'
+    };
+    return dativeObjMap[lemma] || this.cleanRu(objectWord.ru || objectWord.lemma);
+  }
+
       const objMap = {
         'coffee': 'кофе',
         'tea': 'чай',
@@ -1055,6 +1069,7 @@ export class GrammarEngine {
         lose: 'теряется',
         keep: 'хранится',
         drive: 'управляется',
+        see: 'видится',
         achieve: 'достигается',
         solve: 'решается',
         develop: 'разрабатывается',
@@ -1143,8 +1158,8 @@ const actionLemmaB1 = slotWords.action?.lemma?.toLowerCase();
 
 const b1PerfectMap = {
   buy: 'купить', eat: 'съесть', drink: 'выпить', cook: 'приготовить',
-  make: 'сделать', read: 'прочитать', write: 'написать', see: 'увидеть',
-  take: 'взять', get: 'получить', find: 'найти', open: 'открыть',
+  make: 'сделать', read: 'прочитать', write: 'написать', see: 'увидеть', forget: 'забыть',
+say: 'сказать', take: 'взять', get: 'получить', find: 'найти', open: 'открыть',
   close: 'закрыть', wear: 'надеть', use: 'использовать', carry: 'донести',
   keep: 'сохранить', drive: 'повести', help: 'помочь', study: 'изучить',
   work: 'поработать'
@@ -1207,7 +1222,7 @@ if (B1_MODALS_PERFECT.has(modalLemma) && b1PerfectMap[actionLemmaB1]) {
         actionRu = 'отклонить';
       }
 
-      const o = declineObject(slotWords.object);
+      const o = declineObject(slotWords.object, false, actionLemmaB1);
 
  if (modalLemma === 'need') {
   const neg = isNeg ? 'не ' : '';
