@@ -225,11 +225,11 @@ const OPENABLE = setOf(['door', 'window', 'bag', 'book', 'shop']);
 const WEARABLE = setOf(['shirt', 'dress', 'shoes', 'coat']);
 const USABLE = setOf(['computer', 'phone', 'glass', 'key', 'ticket', 'umbrella']);
 const CARRYABLE = setOf(['bag', 'key', 'book', 'phone', 'computer', 'ticket', 'umbrella', 'coat', 'apple', 'bread', 'sandwich', 'glass']);
-const FINDABLE = setOf(['key', 'bag', 'phone', 'book', 'ticket', 'letter', 'newspaper', 'money', 'umbrella', 'clock', 'television', 'car', 'computer', 'glass']);
-const LOSEABLE = setOf(['key', 'bag', 'phone', 'book', 'ticket', 'letter', 'newspaper', 'money', 'umbrella', 'clock', 'television', 'car', 'computer', 'shoes']);
+const FINDABLE = setOf(['key', 'bag', 'phone', 'book', 'ticket', 'letter', 'newspaper', 'money', 'umbrella', 'glass']);
+const LOSEABLE = setOf(['key', 'bag', 'phone', 'ticket', 'letter', 'newspaper', 'money', 'umbrella']);
 const KEEPABLE = setOf(['key', 'bag', 'phone', 'book', 'ticket', 'letter', 'newspaper', 'money', 'umbrella', 'clock', 'television']);
 const DRIVEABLE = setOf(['car']);
-const SEEABLE = setOf(['car', 'book', 'phone', 'computer', 'key', 'bag', 'ticket', 'letter', 'newspaper', 'clock', 'television']);
+const SEEABLE = setOf(['car', 'book', 'phone', 'key', 'bag', 'ticket', 'letter', 'newspaper', 'clock']);
 const GETTABLE = setOf(['letter', 'ticket', 'book', 'phone', 'key', 'bag', 'newspaper', 'money', 'water', 'apple', 'bread']);
 const HOT_MEALS = setOf(['soup', 'meat', 'rice', 'chicken', 'fish', 'egg', 'pizza', 'salad']);
 const HOT_MEAL_PLACES = setOf(['home', 'kitchen', 'cafe', 'restaurant', 'hotel']);
@@ -320,15 +320,21 @@ const ALL_CONCESSION_PLACES = unionOfSets(Object.values(CONCESSION_PLACE_SETS));
 
 // ---------- B1 инфинитив + объект ----------
 const MODAL_ACTIONS = {
-  want: setOf(['read', 'write', 'watch', 'buy', 'eat', 'drink', 'cook', 'make', 'take', 'get', 'open', 'close', 'wear', 'use', 'find', 'keep', 'carry', 'drive', 'see']),
+  want: setOf(['read', 'write', 'watch', 'buy', 'eat', 'drink', 'cook', 'make', 'take', 'get', 'open', 'close', 'wear', 'use', 'find', 'keep', 'carry', 'drive']),
   need: setOf(['read', 'write', 'buy', 'eat', 'drink', 'cook', 'make', 'take', 'get', 'open', 'close', 'wear', 'use', 'find', 'keep', 'carry', 'drive']),
-  like: setOf(['read', 'write', 'watch', 'eat', 'drink', 'cook', 'make', 'wear', 'use', 'drive', 'see']),
-  love: setOf(['read', 'write', 'watch', 'eat', 'drink', 'cook', 'make', 'wear', 'use', 'drive', 'see']),
+  like: setOf(['read', 'write', 'watch', 'eat', 'drink', 'cook', 'make', 'wear', 'use', 'drive']),
+  love: setOf(['read', 'write', 'watch', 'eat', 'drink', 'cook', 'make', 'wear', 'use', 'drive']),
   prefer: setOf(['read', 'write', 'watch', 'eat', 'drink', 'cook', 'drive', 'wear', 'use']),
-  plan: setOf(['read', 'write', 'watch', 'buy', 'eat', 'drink', 'cook', 'make', 'take', 'get', 'wear', 'use', 'find', 'drive', 'see']),
-  try: setOf(['read', 'write', 'cook', 'make', 'open', 'close', 'use', 'find', 'carry', 'drive', 'see', 'eat', 'drink', 'wear']),
-  hope: setOf(['buy', 'get', 'take', 'find', 'see'])
+  plan: setOf(['read', 'write', 'watch', 'buy', 'eat', 'drink', 'cook', 'make', 'take', 'get', 'wear', 'use', 'find', 'drive']),
+  try: setOf(['read', 'write', 'cook', 'make', 'open', 'close', 'use', 'find', 'carry', 'drive', 'eat', 'drink', 'wear']),
+  hope: setOf(['buy', 'get', 'take', 'find'])
 };
+
+for (const k of Object.keys(MODAL_ACTIONS)) {
+  MODAL_ACTIONS[k].delete('lose');
+  MODAL_ACTIONS[k].delete('see');
+}
+
 const B1_ALL_ACTIONS = unionOfSets(Object.values(MODAL_ACTIONS));
 const ALL_B1_OBJECTS = unionOfSets(Array.from(B1_ALL_ACTIONS).map(a => ACTION_OBJECTS[a]));
 
@@ -563,6 +569,8 @@ const STRICT_TEMPLATES = setOf([
   'b2_passive_voice',
   'c1_c2_concession_despite'
 ]);
+
+const B1_EXCLUDED_ACTIONS = setOf(['lose', 'see', 'say', 'forget']);
 
 function isDynamicObjectForAction(action, object) {
   if (!object) return true;
@@ -823,6 +831,7 @@ export function filterWordsForSlotCompat(template, role, words, currentSlots = {
         return true;
       }
       if (tid === 'b1_verb_infinitive_object') {
+      if (B1_EXCLUDED_ACTIONS.has(l)) return false;
         const objSet = ACTION_OBJECTS[l];
         const isModalLike = isModalLikeWord(w);
         const dynamicOk = isDynamicAction(w) && !CHAIN_MODALS.has(l) && !isModalLike;
@@ -854,7 +863,9 @@ export function filterWordsForSlotCompat(template, role, words, currentSlots = {
       if (tid === 'b2_passive_voice') {
   const baseOk = !!PASSIVE_ACTION_OBJECTS[l];
   const isModalLike = isModalLikeWord(w);
-  const B2_EXCLUDED = setOf(['get', 'see', 'say', 'forget', 'help', 'want', 'need', 'like', 'love', 'prefer', 'try', 'hope']);
+  const B2_EXCLUDED = setOf([
+  'get', 'see', 'say', 'forget', 'help', 'want', 'need', 'like', 'love', 'prefer', 'try', 'hope', 'find', 'carry', 'keep', 'lose'
+]);
   const dynamicOk = isDynamicAction(w) && actionIsTransitive(w) && hasV3(w) && !isModalLike && !B2_EXCLUDED.has(l);
   if (!baseOk && !dynamicOk) return false;
 
@@ -1213,13 +1224,14 @@ export function buildRandomFrame(template, pools, rnd = Math.random) {
       if (!modalHardOk && !modalDynamicOk) continue;
 
       const actions = (pool.action || []).filter(a => {
-        const al = lemmaOf(a);
-        if (ACTION_OBJECTS[al]) {
-          return modalHardOk && MODAL_ACTIONS[ml].has(al);
-        }
-        if (isModalLikeWord(a)) return false;
-        return isDynamicAction(a) && actionIsTransitive(a);
-      });
+  const al = lemmaOf(a);
+  if (B1_EXCLUDED_ACTIONS.has(al)) return false;
+  if (ACTION_OBJECTS[al]) {
+    return modalHardOk && MODAL_ACTIONS[ml].has(al);
+  }
+  if (isModalLikeWord(a)) return false;
+  return isDynamicAction(a) && actionIsTransitive(a);
+});
 
       for (const action of actions) {
         const al = lemmaOf(action);
@@ -1251,7 +1263,9 @@ export function buildRandomFrame(template, pools, rnd = Math.random) {
 
   else if (tid === 'b2_passive_voice') {
     const combos = [];
-    const B2_EXCLUDED = setOf(['get', 'see', 'say', 'forget', 'help', 'want', 'need', 'like', 'love', 'prefer', 'try', 'hope']);
+    const B2_EXCLUDED = setOf([
+  'get', 'see', 'say', 'forget', 'help', 'want', 'need', 'like', 'love', 'prefer', 'try', 'hope', 'find', 'carry', 'keep', 'lose'
+]);
 for (const action of pool.action || []) {
   const al = lemmaOf(action);
   const baseOk = !!PASSIVE_ACTION_OBJECTS[al];
