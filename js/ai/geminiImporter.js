@@ -89,9 +89,17 @@ export class GeminiImporter {
             }
           },
           slots: {
-            type: "array",
-            items: { type: "string" }
-          },
+           type: "array",
+            items: {
+            type: "string",
+            enum: [
+            "person", "action", "action_chain",
+           "object", "abstract_object", "meal",
+          "place", "state_adj", "time", "manner",
+          "conjunction_adv"
+         ]
+       }
+     },
           noun_meta: {
             type: "object",
             nullable: true,
@@ -245,6 +253,11 @@ if (normalizedChunk.length > 0) {
 - наречия: ["manner", "time"] или ["conjunction_adv"] для however/moreover/therefore/unless/whereas
 - фразовые глаголы (deal with, look after, carry out): pos="verb", lemma = вся фраза, slots=["action"], в verb_meta.prep_patterns укажи предлог и takes=["object"] или ["place"]
 
+Дополнительно:
+- family_root = корень без изменений (compute → compute, tire → tire, care → care).
+- takes_infinitive: true только для want/need/plan/try/hope/like/love/prefer/decide/manage/refuse/hate.
+- prep_patterns: [] для переходных глаголов без устойчивого предлога (tire, compute, solve, achieve).
+
 Входные слова:
 ${wordsListText}`;
 
@@ -274,12 +287,35 @@ ${wordsListText}`;
     return JSON.parse(rawJson);
   }
 
-  generateManualPrompt(wordsListText) {
+    generateManualPrompt(wordsListText) {
     const schemaExample = JSON.stringify(this.getContractSchema(), null, 2);
     return `Действуй как профессиональный методист-лингвист английского языка.
 Преобразуй следующий список слов в валидный массив JSON без лишнего текста и комментариев.
 Каждый объект должен строго соответствовать структуре JSON-схемы.
 Поле "id" делай в формате: {lemma}_{pos}.
+
+КРИТИЧЕСКИ ВАЖНО — используй ТОЛЬКО эти значения для поля "slots" (whitelist):
+- "person" — люди, местоимения, профессии (I, mother, teacher, doctor)
+- "action" — обычные глаголы (work, read, compute, tire, care)
+- "action_chain" — глаголы с инфинитивом (want, need, plan, try, hope, like, love, prefer, decide, manage, refuse, hate)
+- "object" — физические предметы (book, key, car, table, apple)
+- "abstract_object" — абстрактные существительные (hunger, happiness, health, research, data, success, project, problem, solution, strategy, idea, goal)
+- "meal" — еда и напитки (apple, bread, water, tea, coffee, sandwich)
+- "place" — места и локации (home, school, office, port, airport, city, park)
+- "state_adj" — прилагательные состояния/качества (happy, tired, hungry, big, small, friendly)
+- "time" — наречия и существительные времени (today, now, morning, Monday, week, always, often)
+- "manner" — наречия образа действия (quickly, slowly, carefully, happily)
+- "conjunction_adv" — союзы/связки (however, moreover, therefore, despite, in spite of, notwithstanding)
+
+НЕ используй другие значения (np_head, vp_head, prep_obj, time_expr и т.п.) — они не поддерживаются приложением.
+
+Дополнительные правила:
+- Для pos="verb" обязательно заполняй verb_meta: transitivity ("transitive"|"intransitive"|"both"), prep_patterns (только для устойчивых предлогов: listen to, wait for, depend on, care about), takes_infinitive, takes_gerund.
+- Для pos="noun" обязательно заполняй noun_meta: countable, needs_article, place_preps (для мест: static ["at","in"], direction ["to"]).
+- Для слов времени (week, today, morning, Monday) — slots: ["time"] + time_meta.prep ("in"/"on"/"at"/"").
+- family_root = корень семьи БЕЗ изменений: compute → compute (не "comput"), tire → tire (не "tir"), care → care, port → port, hunger → hunger, week → week. Для производных (tired, hungry, airport, computer) — тот же корень.
+- takes_infinitive: true только для want/need/plan/try/hope/like/love/prefer/decide/manage/refuse/hate. Для help, care, tire — false.
+- prep_patterns: [] для переходных глаголов без устойчивого предлога (tire, compute, solve, achieve).
 
 JSON-СХЕМА:
 ${schemaExample}
