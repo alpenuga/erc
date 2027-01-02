@@ -27,10 +27,21 @@ export class DictionaryValidator {
     }
 
     if (!Array.isArray(word.slots) || word.slots.length === 0) {
-      return { valid: false, error: `Массив slots не может быть пустым для слова ${word.lemma}` };
-    }
+  return { valid: false, error: `Массив slots не может быть пустым для слова ${word.lemma}` };
+}
 
-    return { valid: true };
+const allowedSlots = [
+  'person', 'action', 'action_chain',
+  'object', 'abstract_object', 'meal',
+  'place', 'state_adj', 'time', 'manner',
+  'conjunction_adv'
+];
+const badSlots = word.slots.filter(s => !allowedSlots.includes(s));
+if (badSlots.length > 0) {
+  return { valid: false, error: `Недопустимые slots [${badSlots.join(', ')}] для слова ${word.lemma}` };
+}
+
+return { valid: true };
   }
 
   static normalizeWord(rawWord) {
