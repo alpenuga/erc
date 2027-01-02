@@ -1137,9 +1137,22 @@ export class GrammarEngine {
     // 5. B1: Модальный + инфинитив + объект
     if (template.id === 'b1_verb_infinitive_object') {
       const modalLemma = slotWords.action_modal?.lemma?.toLowerCase();
-      let actionRu = this.cleanRu(slotWords.action?.ru || slotWords.action?.lemma || '');
-      const objLemma = slotWords.object?.lemma?.toLowerCase() || '';
-      const actionLemmaB1 = slotWords.action?.lemma?.toLowerCase();
+let actionRu = this.cleanRu(slotWords.action?.ru || slotWords.action?.lemma || '');
+const objLemma = slotWords.object?.lemma?.toLowerCase() || '';
+const actionLemmaB1 = slotWords.action?.lemma?.toLowerCase();
+
+const b1PerfectMap = {
+  buy: 'купить', eat: 'съесть', drink: 'выпить', cook: 'приготовить',
+  make: 'сделать', read: 'прочитать', write: 'написать', see: 'увидеть',
+  take: 'взять', get: 'получить', find: 'найти', open: 'открыть',
+  close: 'закрыть', wear: 'надеть', use: 'использовать', carry: 'донести',
+  keep: 'сохранить', drive: 'повести', help: 'помочь', study: 'изучить',
+  work: 'поработать'
+};
+const B1_MODALS_PERFECT = new Set(['hope', 'try', 'decide', 'manage', 'want', 'plan', 'need']);
+if (B1_MODALS_PERFECT.has(modalLemma) && b1PerfectMap[actionLemmaB1]) {
+  actionRu = b1PerfectMap[actionLemmaB1];
+}
 
       if (actionLemmaB1 === 'make' && [
         'breakfast', 'lunch', 'dinner', 'tea', 'coffee', 'sandwich',
