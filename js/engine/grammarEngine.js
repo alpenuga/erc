@@ -44,10 +44,10 @@ export class GrammarEngine {
   }
 
   isFrequencyAdverb(word) {
-    if (!word) return false;
-    const l = (word.lemma || '').toLowerCase().trim();
-    return ['always', 'usually', 'often', 'sometimes', 'seldom', 'rarely', 'never'].includes(l);
-  }
+  if (!word) return false;
+  const l = (word.lemma || '').toLowerCase().trim();
+  return ['always', 'usually', 'often', 'sometimes', 'seldom', 'rarely', 'never', 'regularly'].includes(l);
+}
 
   getDirectionalPrep(actionWord) {
     if (!actionWord) return null;
@@ -716,7 +716,7 @@ export class GrammarEngine {
         'move': { '1s': 'переезжаю', '2s': 'переезжаешь', '3s': 'переезжает', '3pl': 'переезжают', '1pl': 'переезжаем' },
         'change': { '1s': 'меняю', '2s': 'меняешь', '3s': 'меняет', '3pl': 'меняют', '1pl': 'меняем' },
         'decide': { '1s': 'решаю', '2s': 'решаешь', '3s': 'решает', '3pl': 'решают', '1pl': 'решаем' },
-        'manage': { '1s': 'справляюсь', '2s': 'справляешься', '3s': 'справляется', '3pl': 'справляются', '1pl': 'справляемся' }
+'manage': { '1s': 'умудряюсь', '2s': 'умудряешься', '3s': 'умудряется', '3pl': 'умудряются', '1pl': 'умудряемся' }
       };
 
       if (lemma === 'make' && hasObject) {
@@ -866,6 +866,25 @@ export class GrammarEngine {
         'shop': isNeed ? 'магазине' : 'магазин',
         'apartment': isNeed ? 'квартире' : 'квартиру',
         'help': isNeed ? 'помощи' : 'помощь',
+// help как глагол + объект-человек/абстракт — объект в винительном/дательном
+// (обрабатывается в declineObject через objMap; для 'friend' и т.п. — см. ниже)
+        'friend': 'другу',
+        'parent': 'родителю',
+        'mother': 'матери',
+        'father': 'отцу',
+        'sister': 'сестре',
+        'brother': 'брату',
+        'neighbor': 'соседу',
+        'child': 'ребёнку',
+        'student': 'студенту',
+        'teacher': 'учителю',
+        'manager': 'менеджеру',
+        'worker': 'работнику',
+        'team': 'команде',
+        'community': 'сообществу',
+        'environment': 'окружающей среде',
+        'research': 'исследованию',
+        'company': 'компании',
         'bread': 'хлеб',
         'sandwich': 'сэндвич',
         'pizza': 'пиццу',
@@ -1165,6 +1184,8 @@ export class GrammarEngine {
         actionRu = 'организовать';
       } else if (actionLemmaB1 === 'decide') {
         actionRu = 'решить';
+      } else if (actionLemmaB1 === 'help') {
+        actionRu = 'помочь';
       } else if (actionLemmaB1 === 'manage') {
         actionRu = 'суметь';
       } else if (actionLemmaB1 === 'refuse') {
@@ -1175,13 +1196,18 @@ export class GrammarEngine {
 
       const o = declineObject(slotWords.object);
 
-      if (modalLemma === 'need') {
-        const neg = isNeg ? 'не ' : '';
-        return `${dativePerson} ${neg}нужно ${actionRu} ${o}.`.replace(/\s+/g, ' ').trim();
-      }
+ if (modalLemma === 'need') {
+  const neg = isNeg ? 'не ' : '';
+  return `${dativePerson} ${neg}нужно ${actionRu} ${o}.`.replace(/\s+/g, ' ').trim();
+}
 
-      const modal = conjugateRuVerb(slotWords.action_modal, isNeg, true);
-      return `${pRu} ${modal} ${actionRu} ${o}.`.replace(/\s+/g, ' ').trim();
+if (modalLemma === 'manage') {
+  const neg = isNeg ? 'не ' : '';
+  return `${dativePerson} ${neg}удаётся ${actionRu} ${o}.`.replace(/\s+/g, ' ').trim();
+}
+
+const modal = conjugateRuVerb(slotWords.action_modal, isNeg, true);
+return `${pRu} ${modal} ${actionRu} ${o}.`.replace(/\s+/g, ' ').trim();
     }
 
     // 6. Стандартные A1
